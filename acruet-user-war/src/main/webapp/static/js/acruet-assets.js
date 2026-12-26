@@ -1166,12 +1166,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     try {
-      const latest = await AcruetNetWorth.latest();
       const today = AcruetNetWorth.localIsoDate();
-      const asOf = latest.snapshot && latest.snapshot.asOfDate;
-      if (asOf && !AcruetNetWorth.isStale(asOf) && asOf !== today) {
-        return;
-      }
       await AcruetNetWorth.create(today, AcruetNetWorth.computedPayload(state.liveNet));
     } catch (error) {
       console.error(error);

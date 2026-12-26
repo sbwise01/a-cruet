@@ -4,16 +4,16 @@
 
 This file is the decided plan for two follow-ons to the shipped net-worth register ([`NET_WORTH.md`](NET_WORTH.md) / PRODUCT §11):
 
-1. **Piggyback** — stamp a COMPUTED observation when a **today** position snapshot is saved, and collapse the **chart** to one point per calendar quarter.
+1. **Piggyback** — stamp a COMPUTED observation when a **today** position snapshot is saved, and collapse the **chart and table** to one point per **assigned month** ([`PERIOD_END.md`](PERIOD_END.md)).
 2. **Projection** — optional 5-year dashed line on `/reports/net-worth`, a **clarity sketch** of today’s run-rate, not a prediction.
 
 ```text
 today's position snapshot (as-of = today)
-        └── if register stale or already today ── append COMPUTED (live Net)
+        └── append COMPUTED (live Net)
 
 /reports/net-worth
-        ├── table: every observation (unchanged)
-        ├── chart history: latest observation per calendar quarter
+        ├── table: latest observation per assigned month
+        ├── chart history: same monthly series
         └── optional dash: 5 years from live Net (engine B)
 ```
 
@@ -34,8 +34,8 @@ This is **not**:
 |------|----------|
 | When | After a successful **asset or liability** snapshot whose **as-of is today** |
 | What | Append COMPUTED from **live Net** (same payload as **Save net worth**) |
-| Stale | Latest register as-of is empty, **≥ 1 calendar month** old (existing reminder clock), **or is already today** |
-| Same day | **Append** every qualifying snapshot. No replace. Chart shows latest per date before quarterly collapse; table keeps every row |
+| Gate | **None** beyond today-as-of. Do not wait for the register to be a month stale |
+| Same day | **Append** every qualifying snapshot. No replace. Display collapses to latest per **assigned month** |
 | Not when | Unlock, envelope tx, **past** as-of (statement backfill), locked session |
 | Save button | Unchanged. Home reminder unchanged (envelope-only months still need it) |
 | Cap | Still **600** rows |
@@ -44,9 +44,9 @@ This is **not**:
 
 | Item | Decision |
 |------|----------|
-| Table | **Every** row (manual, computed, auto). Newest-first as today |
-| Chart | **Latest observation per calendar quarter** (Jan–Mar, Apr–Jun, Jul–Sep, Oct–Dec), plotted at that row’s as-of date. Year ticks stay |
-| Same day | Extra auto rows are table noise; they collapse with the date, then with the quarter |
+| Table | **Latest observation per assigned month** (7-day grace). Shown as-of is the month-end. Newest-first. Raw rows stay in storage |
+| Chart | Same monthly series, plotted at the assigned month-end. Year ticks stay. No invented months between yearly backfills |
+| Same day | Extra auto rows collapse with the assigned month |
 
 ### Projection (engine B)
 
@@ -65,7 +65,7 @@ Project **today’s live ingredients** item-by-item, then sum. Vesting, transfer
 | Envelopes | **Freeze** last bundle totals |
 | Liabilities | Quarter change = balance at quarter-end minus prior quarter-end (carry-forward). **Median of the 4 deltas**. If median **< 0**, keep applying that dollar paydown each future quarter, **floor $0**. If median **≥ 0**, **freeze** last balance (do not project new borrowing). Revolving-credit *brand* is README To Do **#4**, not a second engine |
 | Moving item | An **investment** or a **paying-down** liability (median Δ < 0) |
-| Gate | **4 consecutive calendar quarters in the trailing 12 months** with a snapshot on **at least one** moving item. Year-end net-worth stamps, houses, cars, and envelopes **do not** count |
+| Gate | **4 consecutive calendar quarters in the trailing 12 months** with a snapshot on **at least one** moving item, using **assigned month-end** for quarter membership. Year-end net-worth stamps, houses, cars, and envelopes **do not** count |
 | Locked UI | Toggle **visible but disabled**. Short **title** on a wrapper (disabled controls do not hover). **Hint** is the recipe: quarter-by-quarter scoreboard (missing / ok), closest moving item, how to backfill (investment: value + net contribution on statement dates; loan: four balances). House marks that sit in a quarter still show **missing** |
 | Empty months | Not $0 flow. No observation in a quarter means that quarter is **missing** for the gate |
 | Depends on | Investment flag + contribution field ([`INVESTMENTS.md`](INVESTMENTS.md) R1–R2) |
@@ -76,7 +76,7 @@ Shared investment run-rate with [`INVESTMENT_GAIN.md`](INVESTMENT_GAIN.md): same
 
 One train with investments and gain: [`REPORTING_QUEUE.md`](REPORTING_QUEUE.md).
 
-No new tables. **Piggyback + quarterly chart + dashed line** ship in release 2 (UI). **Landing copy** in release 3. The dashed line still needs release 1’s `investment` column.
+No new tables. **Piggyback + assigned-month chart + dashed line** shipped in release 2 (UI). **Landing copy** in release 3. Display/piggyback amended 2026-12-26: [`PERIOD_END.md`](PERIOD_END.md).
 
 ## Out of scope
 

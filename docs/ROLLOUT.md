@@ -4,7 +4,7 @@ Deploy **a-cruet** on **wise-k8s** as an envelope-budgeting web application with
 
 Product decisions are locked in [`PRODUCT.md`](PRODUCT.md). Keycloak integration is documented in [`wise-k8s/KEYCLOAK.md`](../wise-k8s/KEYCLOAK.md) **Phase 5**.
 
-**Rollout status:** ✅ **Complete** *(2026-07-19)* — Phases 0–14 done on cluster. Later product work that shipped after this plan: snapshot assets, quarterly reminders, device unlock, the **net worth register** (complete — [`NET_WORTH.md`](NET_WORTH.md)), **asset groups**, and **value over time** ([`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md)). Remaining work is **deferred verification** (see [Deferred verification](#deferred-verification)) and the a-cruet README To Do (Flyway strategy, bootstrap admin as a-cruet user).
+**Rollout status:** ✅ **Complete** *(2026-07-19)* — Phases 0–14 done on cluster. Later product work that shipped after this plan: snapshot assets, quarterly reminders, device unlock, the **net worth register** (complete — [`NET_WORTH.md`](NET_WORTH.md)), **asset groups**, **value over time**, reporting queue §14–§16, and **period-end grace** ([`PERIOD_END.md`](PERIOD_END.md)). Remaining work is **deferred verification** (see [Deferred verification](#deferred-verification)) and the a-cruet README To Do (Flyway strategy, bootstrap admin as a-cruet user).
 
 ---
 
@@ -1410,6 +1410,9 @@ Optional cluster checks not required to call the v1/v2 rollout complete:
 | Asset groups | [`ASSETS.md`](ASSETS.md) releases 4–6, PRODUCT §12 | **Complete** |
 | Value over time | [`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md), PRODUCT §13 | **Complete** |
 | Reporting queue (§14–§16) | [`REPORTING_QUEUE.md`](REPORTING_QUEUE.md) | **Complete** — schema, UI, export/docs |
+| Period-end grace | [`PERIOD_END.md`](PERIOD_END.md) | **In PR** — 7-day month-end assignment; piggyback every today-as-of snapshot; net-worth table/chart latest per assigned month |
+
+**Period-end grace (2026-12-26):** one client train. No Flyway. Cache-bust `STATIC_ASSET_VERSION`. Verify: `docker build --target build`; Dec 2 today-as-of lands on November in value-over-time / performance / net worth; further today snapshots the same month still piggyback and collapse to one table row; past as-of does not stamp; in-progress month (e.g. Dec 26) appears when assigned to Dec 31.
 
 Future product work (not rollout blockers) stays on the a-cruet README To Do and in [`PRODUCT.md`](PRODUCT.md) later-scope items — Flyway strategy, bootstrap admin as a-cruet user, CAPTCHA, social login, mobile app, multi-currency, etc.
 
@@ -1426,6 +1429,7 @@ Future product work (not rollout blockers) stays on the a-cruet README To Do and
 - [`NET_WORTH_PROJECTION.md`](NET_WORTH_PROJECTION.md) — piggyback + 5-year sketch (shipped)
 - [`INVESTMENT_GAIN.md`](INVESTMENT_GAIN.md) — household investment gain (shipped)
 - [`REPORTING_QUEUE.md`](REPORTING_QUEUE.md) — one three-release train for §14–§16 (complete)
+- [`PERIOD_END.md`](PERIOD_END.md) — 7-day month-end assignment for snapshot reports
 - [`wise-k8s/KEYCLOAK.md`](../wise-k8s/KEYCLOAK.md) — IdP rollout, Phase 5 clients
 - [`wise-home-index`](../wise-home-index/) — Java 17 / Tomcat / Jersey reference
 - `wise-k8s/iac/kustomize/keycloak-cnpg/`, `plex-cnpg/` — CNPG patterns

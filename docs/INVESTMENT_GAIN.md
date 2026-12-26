@@ -43,7 +43,7 @@ Same investment **return** run-rate as net worth, plotted as **annualized dollar
 | `C` | **Zero** on this dash — the question is income if you stop contributing. History already has contributions inside EMV |
 | Horizon | **5 years**, quarterly steps, chart-only dash. Toggle **off** by default. Independent of the net-worth toggle |
 | Join | **Last point on this chart** (month-end carry-forward). Not live Net — there is no second register |
-| Gate | **4 consecutive calendar quarters in the trailing 12 months**. A quarter counts if **any** flagged asset has a snapshot in it (a new HSA does not block the 401k) |
+| Gate | **4 consecutive calendar quarters in the trailing 12 months**. A quarter counts if **any** flagged asset has a snapshot whose **assigned month-end** falls in it ([`PERIOD_END.md`](PERIOD_END.md); a new HSA does not block the 401k) |
 | Locked UI | Visible disabled toggle; short title on a wrapper; quarter-by-quarter **hint** (same pattern as net worth, household investments only) |
 | Copy | *If you stopped contributing — income on this pile, not a prediction.* |
 | Do not | Sum monthly dollar gains (YTD / trailing P&L / cumulative). That sawtooths and is not income on the pile |

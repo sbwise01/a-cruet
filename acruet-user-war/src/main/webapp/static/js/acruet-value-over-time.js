@@ -291,7 +291,9 @@ document.addEventListener('DOMContentLoaded', () => {
         earliest = list[0].asOfDate;
       }
     });
-    const months = monthEndsInclusive(monthEndOfDate(earliest), currentMonthEndIso());
+    const months = window.AcruetPeriod
+      ? AcruetPeriod.monthEnds(earliest, dated)
+      : monthEndsInclusive(monthEndOfDate(earliest), currentMonthEndIso());
     const points = [];
     months.forEach((monthEnd) => {
       let sum = 0;
@@ -311,6 +313,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function latestCentsOnOrBefore(snapshots, asOfDate) {
+    if (window.AcruetPeriod) {
+      return AcruetPeriod.latestCentsOnOrBefore(snapshots, asOfDate);
+    }
     let cents = null;
     snapshots.forEach((snapshot) => {
       if (snapshot.asOfDate <= asOfDate) {

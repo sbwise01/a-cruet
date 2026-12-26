@@ -428,8 +428,8 @@ The server **cannot** cron-sum ciphertext. No silent monthly write.
 | Reminder | On signed-in **home** (`/`) when the latest register **`as_of_date` is ≥ 1 calendar month old**, or there are **no rows**. Primary button **saves** a computed snapshot. **Not now** snoozes **7 local days** (`localStorage`). Preview `/?netWorthReminder=1` |
 | Staleness | Latest **`as_of_date`**, not `created_at` (backfilling 31 Dec 2025 today still leaves current net unstamped) |
 | Two dialogs | Quarterly assets reminder (§10) first; after it closes, show net-worth reminder if still stale |
-| Periodic job | **None**. No opportunistic silent write on unlock. Follow-on piggyback (Section 15) is a **today-as-of** snapshot side effect, still not unlock and still not a server job |
-| Chart | Plot **stored observations only**. No interpolated monthly points between yearly backfills. Follow-on (Section 15) collapses the **chart** to latest per calendar quarter; the table stays every row |
+| Periodic job | **None**. No opportunistic silent write on unlock. Follow-on piggyback (Section 15) is a **today-as-of** snapshot side effect (every such save appends), still not unlock and still not a server job |
+| Chart | Plot **stored observations only**. No interpolated monthly points between yearly backfills. Follow-on (Section 15 / [`PERIOD_END.md`](PERIOD_END.md)): table and chart show **latest per assigned month** |
 | Cap | **600** observations per household |
 | Offboard | Client-side export includes all net-worth rows |
 | Reconstruct past | **Do not** derive old year-end totals from today’s position list |
@@ -477,7 +477,7 @@ Groups are **not** envelope bundles: they do not isolate a ledger and they do no
 
 Client-side **value-over-time** chart of snapshot register history for one series: an **asset**, **asset group**, **liability**, or **liability group**. Not holdings, tickers, or investment performance. Shipped plan: [`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md).
 
-The net-worth report stays the household observation series (yearly axis, stored points only). This report resamples **item snapshots** to **month-end** and carries the last known value forward.
+The net-worth report stays the household observation series (stored points only). This report resamples **item snapshots** to **assigned month-end** (7-day grace; [`PERIOD_END.md`](PERIOD_END.md)) and carries the last known value forward.
 
 The server still never sees amounts. **Envelopes / Savings** is not on this dropdown.
 
@@ -486,7 +486,7 @@ The server still never sees amounts. **Envelopes / Savings** is not on this drop
 | Series | One dropdown, four optgroups: asset, asset group, liability, liability group |
 | Membership | **Current** members of that kind (regrouping rewrites the group chart’s past) |
 | Mixed groups | Two entries when a group has both kinds |
-| Chart | Month-end points from first snapshot through the last elapsed month-end (not a future date); carry last value forward; no $0 before the first snapshot |
+| Chart | Assigned month-end points from first snapshot through the last elapsed month-end, **plus** the in-progress month-end if a snapshot already assigns to it; carry last value forward; no $0 before the first snapshot |
 | X axis | Monthly ticks; **year** label each January |
 | Table | Same monthly series |
 | Storage | Existing `financial_position_snapshot` only — no new table |
@@ -502,6 +502,7 @@ The server still never sees amounts. **Envelopes / Savings** is not on this drop
 | Investment performance (contribution + return) | Section 14 |
 | Investment gain over time (dollar gain) | Section 16 |
 | Implementation plan | [`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md) |
+| Period-end grace | [`PERIOD_END.md`](PERIOD_END.md) |
 
 ### 14. Investment tracking and performance ✅ shipped (2026-11-07)
 
@@ -516,7 +517,7 @@ Value over time (Section 13) stays the dollar path. This feature adds a **net co
 | Monthly fields | Flagged: current value + **net contribution** (empty = 0). Unflagged: value only |
 | Payload | Ciphertext `{ cents, flowCents? }`. Missing flow = 0 |
 | Return | Simple monthly `(EMV − BMV − C) / BMV` when BMV > 0; chart is **trailing 12-month annualized** as `mean(r) × 12`. No compound-up of a short window. No Modified Dietz in v1 |
-| Several updates in a month | Sum flows in that calendar month; value from latest snapshot on or before month-end |
+| Several updates in a month | Sum flows whose **assigned month-end** is that close; value from latest snapshot assigned on or before that month-end ([`PERIOD_END.md`](PERIOD_END.md)) |
 | Report | `/reports/investment-performance`: flagged assets and groups with ≥1 flagged asset. Chart = trailing 12-month annualized %. Table = value, flow, monthly %, annualized % |
 | Groups | Filter only. **Investments** is still a ciphertext label, not a server enum |
 | Liabilities / envelopes | Never flagged. Not on this report |
@@ -531,6 +532,7 @@ Value over time (Section 13) stays the dollar path. This feature adds a **net co
 | Asset groups (filter, not type) | Section 12 |
 | Value over time (dollar path) | Section 13 |
 | Implementation plan | [`INVESTMENTS.md`](INVESTMENTS.md) |
+| Period-end grace | [`PERIOD_END.md`](PERIOD_END.md) |
 | Investment gain over time | Section 16 |
 | Net-worth sketch (uses `flowCents`) | Section 15 |
 
@@ -538,19 +540,19 @@ Value over time (Section 13) stays the dollar path. This feature adds a **net co
 
 Follow-on to the shipped register (Section 11). Implementation: [`NET_WORTH_PROJECTION.md`](NET_WORTH_PROJECTION.md).
 
-**Piggyback** (no investment flag): a position snapshot whose as-of is **today** appends a COMPUTED net-worth row from live Net when the latest register as-of is stale (≥ 1 calendar month, same clock as the home reminder) or is already today. Past statement dates do not stamp. Unlock and envelope txs do not stamp. **Append**, never replace. The **chart** shows the latest observation per **calendar quarter**; the **table** stays every row.
+**Piggyback** (no investment flag): a position snapshot whose as-of is **today** **always appends** a COMPUTED net-worth row from live Net. Past statement dates do not stamp. Unlock and envelope txs do not stamp. **Append**, never replace. The **chart and table** show the **latest observation per assigned month** (7-day grace around month-end; [`PERIOD_END.md`](PERIOD_END.md)). Stored rows stay append-only (600 cap).
 
 **Projection**: optional dashed **5-year** overlay on `/reports/net-worth` (chart only). Engine **B** — today’s live ingredients item-by-item, not a fit through saved net-worth points. Toggle **visible but locked** until **4 consecutive trailing quarters** of snapshots on an **investment** or a **paying-down** liability. Short title + quarter-by-quarter hint. *If this pace continued — not a prediction.* Depends on Section 14’s flag and `flowCents`. Revolving-credit brand: README To Do **#3**.
 
 | Item | Decision |
 |------|----------|
-| Piggyback | Today-as-of asset **or** liability snapshot → append COMPUTED if register stale or already today |
+| Piggyback | Today-as-of asset **or** liability snapshot → **always** append COMPUTED |
 | Not piggyback | Unlock, envelope tx, past as-of, locked session |
-| Chart history | Latest observation per calendar quarter (Jan–Mar …). Table unchanged |
+| Chart / table | Latest observation per **assigned month**. As-of within 7 days of a month-end counts as that close. Do not invent empty months |
 | Engine | Item-by-item from live Net. Investments: median 4-quarter `C` and `r`. Non-investment assets and envelopes: freeze last. Liabilities: median 4-quarter dollar change; pay down if negative, freeze if not; floor $0 |
 | Horizon | 5 years, 20 quarter-end steps. Join = live Net (gap after last stamp is OK). No register write to join |
 | Overlay | Chart only, toggle off by default |
-| Gate | 4 consecutive quarters in the trailing 12 months on a moving item. Year-end net-worth totals and frozen assets do not count |
+| Gate | 4 consecutive quarters in the trailing 12 months on a moving item, using **assigned month-end** for quarter membership. Year-end net-worth totals and frozen assets do not count |
 | Sequence | One train with §14 and §16: [`REPORTING_QUEUE.md`](REPORTING_QUEUE.md) — schema, then all UI (including piggyback and both sketches), then export/docs |
 
 #### Cross-references
@@ -561,6 +563,7 @@ Follow-on to the shipped register (Section 11). Implementation: [`NET_WORTH_PROJ
 | Investment flag / `flowCents` | Section 14 |
 | Investment gain sketch (household cousin) | Section 16 |
 | Implementation plan | [`NET_WORTH_PROJECTION.md`](NET_WORTH_PROJECTION.md) |
+| Period-end grace | [`PERIOD_END.md`](PERIOD_END.md) |
 
 ### 16. Investment gain over time ✅ shipped (2026-11-07)
 
@@ -574,7 +577,7 @@ Not percent (that is Section 14). Not account level (that is Section 13). **Hous
 | Series | All flagged assets. First snapshot is principal, not gain. No groups, no per-asset zoom |
 | Chart | Principal × trailing annualized return, monthly axis, January year labels |
 | Table | Month, gain, annualized gain; skip empty $0 months |
-| Projection | Chart only, 5 years, C = 0, toggle off; join = last chart point; 4-quarter gate (any flagged snapshot counts for the quarter) |
+| Projection | Chart only, 5 years, C = 0, toggle off; join = last chart point; 4-quarter gate (any flagged snapshot’s **assigned month-end** counts for the quarter) |
 | Name | **Investment gain over time** — not income |
 
 #### Cross-references
@@ -649,7 +652,7 @@ Not percent (that is Section 14). Not account level (that is Section 13). **Hous
   - net worth register (household; manual historical totals; save current from live Net; sign-in reminder when latest as-of is ≥ 1 month old)
   - value-over-time report for a snapshot asset, asset group, liability, or liability group (monthly axis; carry last value forward)
   - investment performance for opted-in snapshot assets (monthly value + net contribution; trailing 12-month annualized return; not envelope transactions)
-  - net-worth piggyback: today-as-of position snapshot may append COMPUTED; net-worth chart latest-per-quarter; optional 5-year dashed sketch from live Net (4-quarter gate)
+  - net-worth piggyback: today-as-of position snapshot appends COMPUTED; net-worth chart/table latest per assigned month (7-day month-end grace); optional 5-year dashed sketch from live Net (4-quarter gate)
   - investment gain over time (all flagged assets summed; principal × trailing annualized return; optional 5-year sketch with C = 0)
 - The application will support the following administrative workflows:
   - approve new user applications

@@ -8,7 +8,7 @@ This file is the decided implementation plan for a household **value-over-time**
 
 The net-worth report plots **saved household observations** on a yearly time axis. This report plots **snapshot register history** for one series the user picks: an asset, an asset group, a liability, or a liability group.
 
-Amounts stay ciphertext. The browser decrypts `GET /positions/{id}/snapshots` and resamples to **month-end**, carrying the last known value forward.
+Amounts stay ciphertext. The browser decrypts `GET /positions/{id}/snapshots` and resamples to **assigned month-end** (7-day grace; [`PERIOD_END.md`](PERIOD_END.md)), carrying the last known value forward.
 
 ```text
 dropdown ── asset | liability ── that item's snapshots
@@ -35,8 +35,8 @@ This is **not**:
 | Envelopes | **Not** on this dropdown |
 | Membership | **Current** members of that kind. No membership ledger |
 | Liabilities | Positive amounts owed (same as `/assets`) |
-| Chart | One point per **calendar month-end** from the first snapshot month through the **last elapsed month-end** (not a future date) |
-| Carry-forward | y = latest snapshot with `as_of_date` ≤ that month-end (tie-break `created_at`). Repeat last value through this month. No point before the first snapshot (do not start at $0) |
+| Chart | One point per **assigned month-end** from the first snapshot month through the **last elapsed month-end**, plus the **in-progress** month-end when a snapshot already assigns to it |
+| Carry-forward | y = latest snapshot whose **assigned month-end** ≤ that close (tie-break `created_at`). Repeat last value through this month. No point before the first snapshot (do not start at $0) |
 | Group sum | Each month, sum members’ carried values; a member with no snapshot yet contributes 0 that month |
 | X axis | Monthly ticks; **year** label when the month is January; other months unlabeled |
 | Table | Same monthly series (month-end + amount), not the raw snapshot list |

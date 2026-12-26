@@ -91,8 +91,8 @@ Keep the live Net row. **Add historical total** (link to `/assets/historical-net
 
 `/reports` is a hub of tiles. Envelope reports keep the bundle picker (including **All bundles**). **Net worth** is its own page (`/reports/net-worth`): household series only, no bundle picker, no historical form.
 
-- Chart of observations (date × net), linear time with year labels; latest snapshot per as-of date on the chart
-- Table: as-of, net (comma formatted), source (every row)
+- Chart of observations (assigned month-end × net), linear time with year labels; latest snapshot per assigned month ([`PERIOD_END.md`](PERIOD_END.md))
+- Table: same monthly series (as-of shown is the assigned month-end), source. Storage still keeps every row
 - Computed tooltips may show the three-part breakdown
 
 ### Home reminder
@@ -144,4 +144,4 @@ Three releases, all shipped. Verify each with `docker build --target build`. Bra
 - Holdings / tickers (value-over-time of snapshot items and groups is [`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md))
 - Treating the Assets Net line as this feature
 
-This register is **complete**. Piggyback COMPUTED stamp, quarterly chart collapse, and the optional 5-year sketch shipped in [`NET_WORTH_PROJECTION.md`](NET_WORTH_PROJECTION.md) / PRODUCT §15.
+This register is **complete**. Piggyback COMPUTED stamp, assigned-month display, and the optional 5-year sketch shipped in [`NET_WORTH_PROJECTION.md`](NET_WORTH_PROJECTION.md) / [`PERIOD_END.md`](PERIOD_END.md) / PRODUCT §15.

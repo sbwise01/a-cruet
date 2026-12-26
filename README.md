@@ -63,8 +63,9 @@ Technical requirements, architecture decisions, and rollout phases live in:
 - [`NET_WORTH.md`](docs/NET_WORTH.md) — net worth register (complete)
 - [`VALUE_OVER_TIME.md`](docs/VALUE_OVER_TIME.md) — snapshot value-over-time report (shipped)
 - [`INVESTMENTS.md`](docs/INVESTMENTS.md) — investment flag, monthly contribution, performance report (shipped)
-- [`NET_WORTH_PROJECTION.md`](docs/NET_WORTH_PROJECTION.md) — net-worth piggyback stamp, quarterly chart, 5-year sketch (shipped)
+- [`NET_WORTH_PROJECTION.md`](docs/NET_WORTH_PROJECTION.md) — net-worth piggyback stamp, assigned-month chart, 5-year sketch (shipped)
 - [`INVESTMENT_GAIN.md`](docs/INVESTMENT_GAIN.md) — household investment gain over time + sketch (shipped)
+- [`PERIOD_END.md`](docs/PERIOD_END.md) — 7-day month-end grace for snapshot reports
 - [`REPORTING_QUEUE.md`](docs/REPORTING_QUEUE.md) — one schema / UI / docs train for §14–§16 (shipped)
 - [`OPERATIONS.md`](docs/OPERATIONS.md) — Keycloak admin console steps (including after operator CR re-apply)
 
