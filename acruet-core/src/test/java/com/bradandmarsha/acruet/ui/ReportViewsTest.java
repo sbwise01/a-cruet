@@ -71,6 +71,7 @@ class ReportViewsTest {
         assertTrue(html.contains("data-report=\"net-worth\""));
         assertTrue(html.contains("id=\"reportNetWorthPanel\""));
         assertTrue(html.contains("id=\"netWorthProjectToggle\""));
+        assertTrue(html.contains("acruet-period.js"));
         assertTrue(html.contains("acruet-net-worth.js"));
         assertTrue(html.contains("acruet-projection.js"));
         assertTrue(html.contains("href=\"/reports\""));
@@ -92,6 +93,7 @@ class ReportViewsTest {
         assertTrue(html.contains("data-report=\"value-over-time\""));
         assertTrue(html.contains("id=\"reportValueOverTimePanel\""));
         assertTrue(html.contains("id=\"valueSeriesSelect\""));
+        assertTrue(html.contains("acruet-period.js"));
         assertTrue(html.contains("acruet-value-over-time.js"));
         assertTrue(html.contains("chart.umd.min.js"));
         assertTrue(html.contains("href=\"/reports\""));
@@ -112,6 +114,7 @@ class ReportViewsTest {
                 "/assets.png");
         assertTrue(performance.contains("data-report=\"investment-performance\""));
         assertTrue(performance.contains("id=\"investmentPerformanceSelect\""));
+        assertTrue(performance.contains("acruet-period.js"));
         assertTrue(performance.contains("acruet-investment-performance.js"));
         assertTrue(performance.contains("Trailing 12-month annualized return"));
         assertFalse(performance.contains("id=\"bundlePanel\""));
@@ -125,6 +128,7 @@ class ReportViewsTest {
                 "/assets.png");
         assertTrue(gain.contains("data-report=\"investment-gain\""));
         assertTrue(gain.contains("id=\"investmentGainProjectToggle\""));
+        assertTrue(gain.contains("acruet-period.js"));
         assertTrue(gain.contains("acruet-investment-gain.js"));
         assertTrue(gain.contains("acruet-projection.js"));
         assertTrue(gain.contains("current principal"));

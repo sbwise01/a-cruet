@@ -33,9 +33,9 @@ This is **not**:
 | Set flag | **Add asset** checkbox. Existing items: compact row control (not the Update-value form). Toggle does not append a valuation |
 | Monthly update | Same Update-value form as today. If flagged: **Current value** + **Net contribution this month** (empty = 0). If not flagged: value only |
 | Payload | Ciphertext `{ cents, flowCents? }`. Missing `flowCents` = 0 (old snapshots) |
-| Several updates in one month | **Sum** `flowCents` whose `as_of_date` falls in that calendar month. Ending value = latest snapshot on or before month-end (same as value over time) |
+| Several updates in one month | **Sum** `flowCents` whose **assigned month-end** is that close ([`PERIOD_END.md`](PERIOD_END.md)). Ending value = latest snapshot assigned on or before that month-end (same as value over time) |
 | Return | Simple monthly: `r = (EMV − BMV − C) / BMV` when BMV > 0. Else no % that month (new/funded account). Chart = **trailing 12-month annualized** as `mean(r) × 12` (same as `sum(r) × (12/k)`). Not compound `(1+r)^12 − 1`. Not cumulative since inception |
-| Timing | No intra-month weighting (not Modified Dietz in v1). Contribution sits in the month of its `as_of_date` |
+| Timing | No intra-month weighting (not Modified Dietz in v1). Contribution sits in the **assigned** month of the snapshot (Dec 2 → November) |
 | Report series | Flagged **assets**, plus **groups that contain at least one flagged asset**. Sum those members’ values and flows, then the same return math |
 | Mixed groups | Car in **Autos** is ignored for this report; a flagged brokerage in the same group is included |
 | Liabilities | Never flagged. Reject `investment: true` on a liability |

@@ -55,14 +55,19 @@ window.AcruetProjection = (() => {
     return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][month - 1];
   }
 
+  function periodEnd(asOfDate) {
+    return window.AcruetPeriod ? AcruetPeriod.assignedMonthEnd(asOfDate) : asOfDate;
+  }
+
   function inQuarter(asOfDate, quarter) {
-    return asOfDate >= quarter.start && asOfDate <= quarter.end;
+    const assigned = periodEnd(asOfDate);
+    return assigned >= quarter.start && assigned <= quarter.end;
   }
 
   function latestOnOrBefore(snapshots, asOfDate) {
     let latest = null;
     snapshots.forEach((snapshot) => {
-      if (snapshot.asOfDate <= asOfDate) {
+      if (periodEnd(snapshot.asOfDate) <= asOfDate) {
         latest = snapshot;
       }
     });

@@ -113,13 +113,15 @@ document.addEventListener('DOMContentLoaded', () => {
         earliest = list[0].asOfDate;
       }
     });
-    const months = monthEnds(earliest);
+    const months = monthEnds(earliest, lists);
     const rows = [];
     months.forEach((monthEnd, index) => {
       const prevEnd = index === 0 ? null : months[index - 1];
       const emv = sumOnOrBefore(lists, monthEnd) || 0;
       const hasSnapshot = items.some((item) =>
-        item.snapshots.some((snapshot) => snapshot.asOfDate.slice(0, 7) === monthEnd.slice(0, 7)));
+        item.snapshots.some((snapshot) => window.AcruetPeriod
+          ? AcruetPeriod.inMonth(snapshot.asOfDate, monthEnd)
+          : snapshot.asOfDate.slice(0, 7) === monthEnd.slice(0, 7)));
       let period = null;
       let bmvForReturn = 0;
       lists.forEach((list) => {
@@ -170,6 +172,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function latestCentsOnOrBefore(list, asOfDate) {
+    if (window.AcruetPeriod) {
+      return AcruetPeriod.latestCentsOnOrBefore(list, asOfDate);
+    }
     let cents = null;
     list.forEach((snapshot) => {
       if (snapshot.asOfDate <= asOfDate) {
@@ -193,6 +198,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function flowInMonth(list, monthEnd) {
+    if (window.AcruetPeriod) {
+      return AcruetPeriod.flowInMonth(list, monthEnd);
+    }
     const start = `${monthEnd.slice(0, 7)}-01`;
     let sum = 0;
     list.forEach((snapshot) => {
@@ -203,7 +211,10 @@ document.addEventListener('DOMContentLoaded', () => {
     return sum;
   }
 
-  function monthEnds(earliest) {
+  function monthEnds(earliest, snapshotLists) {
+    if (window.AcruetPeriod) {
+      return AcruetPeriod.monthEnds(earliest, snapshotLists);
+    }
     const [year0, month0] = earliest.split('-').map(Number);
     const today = localIsoDate(new Date());
     const months = [];

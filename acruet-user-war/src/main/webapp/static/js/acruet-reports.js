@@ -631,22 +631,28 @@ window.AcruetReports = (() => {
       table.innerHTML = '<p class="hint">No saved net worth yet. Save current or add a historical total from Assets.</p>';
       return;
     }
-    const rows = snapshots
+    const usable = snapshots.filter((snapshot) => !snapshot.decryptError);
+    const collapsed = window.AcruetPeriod
+      ? AcruetPeriod.latestPerAssignedMonth(usable)
+      : usable;
+    const errorRows = snapshots
+      .filter((snapshot) => snapshot.decryptError)
+      .map((snapshot) => `<tr><td>${safeEscapeHtml(snapshot.asOfDate)}</td><td colspan="2">Unable to decrypt</td></tr>`);
+    const rows = collapsed
       .slice()
       .reverse()
       .map((snapshot) => {
-        if (snapshot.decryptError) {
-          return `<tr><td>${safeEscapeHtml(snapshot.asOfDate)}</td><td colspan="2">Unable to decrypt</td></tr>`;
-        }
+        const asOf = snapshot.periodEnd || snapshot.asOfDate;
         const title = netWorthBreakdownTitle(snapshot);
         const titleAttr = title ? ` title="${safeEscapeHtml(title)}"` : '';
         const netClass = snapshot.netCents < 0 ? ' class="report-amount-negative"' : '';
         return `<tr${titleAttr}>
-          <td>${safeEscapeHtml(snapshot.asOfDate)}</td>
+          <td>${safeEscapeHtml(asOf)}</td>
           <td${netClass}>${safeEscapeHtml(AcruetNetWorth.formatCents(snapshot.netCents))}</td>
           <td>${safeEscapeHtml(AcruetNetWorth.sourceLabel(snapshot.source))}</td>
         </tr>`;
       })
+      .concat(errorRows)
       .join('');
     table.innerHTML = `
       <table>
@@ -693,9 +699,11 @@ window.AcruetReports = (() => {
       showError('Chart library failed to load.');
       return;
     }
-    const charted = latestSnapshotPerQuarter(snapshots);
+    const charted = window.AcruetPeriod
+      ? AcruetPeriod.latestPerAssignedMonth(snapshots)
+      : latestSnapshotPerQuarter(snapshots);
     const points = charted.map((snapshot) => ({
-      x: asOfTimestamp(snapshot.asOfDate),
+      x: asOfTimestamp(snapshot.periodEnd || snapshot.asOfDate),
       y: snapshot.netCents / 100,
     }));
     const overlayPoints = (overlay || []).map((point) => ({
@@ -745,7 +753,7 @@ window.AcruetReports = (() => {
                   return overlay[items[0].dataIndex]?.asOfDate || '';
                 }
                 const snapshot = charted[items[0]?.dataIndex];
-                return snapshot ? snapshot.asOfDate : '';
+                return snapshot ? (snapshot.periodEnd || snapshot.asOfDate) : '';
               },
               label(context) {
                 if (context.datasetIndex === 1) {

@@ -332,7 +332,7 @@ public final class ReportViews {
                 <section id="reportsPanel">
                   <div id="reportNetWorthPanel">
                     <h2>Net worth</h2>
-                    <p class="hint">Saved observations. The chart shows the latest point in each calendar quarter. The table lists every row.</p>
+                    <p class="hint">Saved observations. Chart and table show the latest point in each assigned month (as-of within 7 days of a month-end counts as that close).</p>
                     <p id="netWorthMeta" class="hint"></p>
                     <div class="projection-toggle">
                       <span id="netWorthProjectControl" title="Needs 4 quarters of investment or loan history.">
@@ -436,18 +436,22 @@ public final class ReportViews {
                     + UserNav.keyPageScript("acruet-reports.js")
                     + UserNav.keyPageScript("acruet-reports-page.js");
             case NET_WORTH -> UserNav.keyPageScript("chart.umd.min.js")
+                    + UserNav.keyPageScript("acruet-period.js")
                     + UserNav.keyPageScript("acruet-net-worth.js")
                     + UserNav.keyPageScript("acruet-projection.js")
                     + UserNav.keyPageScript("acruet-net-worth-project.js")
                     + UserNav.keyPageScript("acruet-reports.js")
                     + UserNav.keyPageScript("acruet-reports-page.js");
             case VALUE_OVER_TIME -> UserNav.keyPageScript("chart.umd.min.js")
+                    + UserNav.keyPageScript("acruet-period.js")
                     + UserNav.keyPageScript("acruet-value-over-time.js")
                     + UserNav.keyPageScript("acruet-reports-page.js");
             case INVESTMENT_PERFORMANCE -> UserNav.keyPageScript("chart.umd.min.js")
+                    + UserNav.keyPageScript("acruet-period.js")
                     + UserNav.keyPageScript("acruet-investment-performance.js")
                     + UserNav.keyPageScript("acruet-reports-page.js");
             case INVESTMENT_GAIN -> UserNav.keyPageScript("chart.umd.min.js")
+                    + UserNav.keyPageScript("acruet-period.js")
                     + UserNav.keyPageScript("acruet-projection.js")
                     + UserNav.keyPageScript("acruet-investment-gain.js")
                     + UserNav.keyPageScript("acruet-reports-page.js");

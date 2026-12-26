@@ -204,7 +204,7 @@ document.addEventListener('DOMContentLoaded', () => {
         earliest = list[0].asOfDate;
       }
     });
-    const months = monthEnds(earliest);
+    const months = monthEnds(earliest, dated);
     const rows = [];
     months.forEach((monthEnd, index) => {
       const emv = sumOnOrBefore(memberLists, monthEnd);
@@ -247,12 +247,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let sum = 0;
     let any = false;
     lists.forEach((list) => {
-      let cents = null;
-      list.forEach((snapshot) => {
-        if (snapshot.asOfDate <= asOfDate) {
-          cents = snapshot.cents;
-        }
-      });
+      const cents = window.AcruetPeriod
+        ? AcruetPeriod.latestCentsOnOrBefore(list, asOfDate)
+        : latestRawCentsOnOrBefore(list, asOfDate);
       if (cents != null) {
         any = true;
         sum += cents;
@@ -261,10 +258,24 @@ document.addEventListener('DOMContentLoaded', () => {
     return any ? sum : null;
   }
 
+  function latestRawCentsOnOrBefore(list, asOfDate) {
+    let cents = null;
+    list.forEach((snapshot) => {
+      if (snapshot.asOfDate <= asOfDate) {
+        cents = snapshot.cents;
+      }
+    });
+    return cents;
+  }
+
   function sumFlowInMonth(lists, monthEnd) {
-    const start = monthEnd.slice(0, 8) + '01';
     let sum = 0;
     lists.forEach((list) => {
+      if (window.AcruetPeriod) {
+        sum += AcruetPeriod.flowInMonth(list, monthEnd);
+        return;
+      }
+      const start = monthEnd.slice(0, 8) + '01';
       list.forEach((snapshot) => {
         if (snapshot.asOfDate >= start && snapshot.asOfDate <= monthEnd) {
           sum += snapshot.flowCents || 0;
@@ -274,7 +285,10 @@ document.addEventListener('DOMContentLoaded', () => {
     return sum;
   }
 
-  function monthEnds(earliest) {
+  function monthEnds(earliest, snapshotLists) {
+    if (window.AcruetPeriod) {
+      return AcruetPeriod.monthEnds(earliest, snapshotLists);
+    }
     const [year0, month0] = earliest.split('-').map(Number);
     const today = localIsoDate(new Date());
     const months = [];
