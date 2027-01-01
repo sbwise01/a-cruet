@@ -14,7 +14,7 @@ Snapshot items stay a **register of totals**, not a ledger of trades. An investm
 asset (investment flag) ── monthly snapshot { cents, flowCents }
         │
         └── value over time stack (principal / contributions / growth)
-        └── net-worth sketch run-rate (flagged assets only)
+        └── net-worth sketch (flagged assets: 10% blended with long-run returns)
 ```
 
 This is **not**:

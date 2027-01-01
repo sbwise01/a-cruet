@@ -3,6 +3,8 @@
  */
 window.AcruetProjection = (() => {
   const STEPS = 20;
+  const PRIOR_ANNUAL = 0.10;
+  const FULL_RETURN_YEARS = 20;
 
   function localIsoDate(date = new Date()) {
     const year = date.getFullYear();
@@ -201,6 +203,98 @@ window.AcruetProjection = (() => {
     };
   }
 
+  function yearEndIso(year) {
+    return monthEndIso(year, 12);
+  }
+
+  function lastClosedYear(todayIso = localIsoDate()) {
+    const { year } = parseIso(todayIso);
+    const end = yearEndIso(year);
+    return end <= todayIso ? year : year - 1;
+  }
+
+  function hasSnapshotInYear(snapshots, year) {
+    const prevEnd = yearEndIso(year - 1);
+    const end = yearEndIso(year);
+    return snapshots.some((snapshot) => {
+      const assigned = periodEnd(snapshot.asOfDate);
+      return assigned > prevEnd && assigned <= end;
+    });
+  }
+
+  function flowInYear(snapshots, year) {
+    const prevEnd = yearEndIso(year - 1);
+    const end = yearEndIso(year);
+    return snapshots.reduce((sum, snapshot, index) => {
+      if (index === 0) {
+        return sum;
+      }
+      const assigned = periodEnd(snapshot.asOfDate);
+      if (assigned > prevEnd && assigned <= end) {
+        return sum + Number(snapshot.flowCents || 0);
+      }
+      return sum;
+    }, 0);
+  }
+
+  function annualSimpleReturns(snapshots) {
+    const list = snapshots || [];
+    if (!list.length) {
+      return [];
+    }
+    const firstYear = parseIso(list[0].asOfDate).year;
+    const lastYear = lastClosedYear();
+    const rates = [];
+    for (let year = firstYear; year <= lastYear; year += 1) {
+      if (!hasSnapshotInYear(list, year)) {
+        continue;
+      }
+      const begin = latestOnOrBefore(list, yearEndIso(year - 1));
+      const end = latestOnOrBefore(list, yearEndIso(year));
+      const bmv = begin ? begin.cents : null;
+      const emv = end ? end.cents : null;
+      const r = bmv != null && emv != null ? simpleReturn(bmv, emv, flowInYear(list, year)) : null;
+      if (r == null || !Number.isFinite(r) || !(1 + r > 0)) {
+        continue;
+      }
+      rates.push(r);
+    }
+    return rates;
+  }
+
+  function geometricMeanReturn(rates) {
+    if (!rates.length) {
+      return null;
+    }
+    let logSum = 0;
+    rates.forEach((rate) => {
+      logSum += Math.log(1 + rate);
+    });
+    return Math.exp(logSum / rates.length) - 1;
+  }
+
+  function blendedAnnualRate(rates) {
+    const n = rates.length;
+    const weight = Math.min(n / FULL_RETURN_YEARS, 1);
+    const observed = geometricMeanReturn(rates);
+    const hat = observed == null ? PRIOR_ANNUAL : observed;
+    return (1 - weight) * PRIOR_ANNUAL + weight * hat;
+  }
+
+  function annualToQuarterly(annual) {
+    return Math.pow(1 + annual, 0.25) - 1;
+  }
+
+  function investmentBlendedRate(snapshots) {
+    const rates = annualSimpleReturns(snapshots);
+    const annual = blendedAnnualRate(rates);
+    return {
+      n: rates.length,
+      annual,
+      rQuarterly: annualToQuarterly(annual),
+    };
+  }
+
   function investmentRunRate(snapshots, quarters = elapsedTrailingQuarters()) {
     const rows = investmentQuarters(snapshots, quarters);
     const flows = rows.map((row) => row.flow);
@@ -268,7 +362,7 @@ window.AcruetProjection = (() => {
   }
 
   function sketchHint(projectedNames, frozenNames) {
-    const pace = 'If this pace continued — not a prediction.';
+    const pace = 'If this pace continued — not a prediction. Investment growth blends a 10% rule of thumb with each account’s annual returns (full weight at 20 years).';
     if (!frozenNames.length) {
       return pace;
     }
@@ -345,6 +439,9 @@ window.AcruetProjection = (() => {
     trailingQuarters,
     elapsedTrailingQuarters,
     hasSnapshotInQuarter,
+    PRIOR_ANNUAL,
+    FULL_RETURN_YEARS,
+    investmentBlendedRate,
     investmentRunRate,
     investmentRunRateFromLists,
     liabilityRunRate,
