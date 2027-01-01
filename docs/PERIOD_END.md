@@ -32,8 +32,8 @@ Typed as-of is **not rewritten**. Export, the form, and `as_of_date` stay what w
 
 | Surface | Change |
 |---------|--------|
-| **Value over time** | Value at month-end **T** = latest snapshot whose `assignedMonthEnd ≤ T`. Series through last **elapsed** month-end, **plus** the in-progress month-end when any snapshot already assigns to it. |
-| **Investment performance / gain** | Same value rule. **Flows** sum where `assignedMonthEnd = T` (not `as_of`’s `YYYY-MM`). Include in-progress month-end the same way. A “snapshot this month” flag uses assigned month-end. |
+| **Value over time** | Value at month-end **T** = latest snapshot whose `assignedMonthEnd ≤ T`. Series through last **elapsed** month-end, **plus** the in-progress month-end when any snapshot already assigns to it. **Contributions** = cumulative `flowCents` after the first snapshot whose `assignedMonthEnd ≤ T`. |
+| **Investment flag / flows** | Same assigned-month rule. **Flows** sum where `assignedMonthEnd = T` (not `as_of`’s `YYYY-MM`). Used by value-over-time stack and the net-worth sketch. Retired percent/gain pages are gone. |
 | **Projection gate / run-rate** | Quarter membership and “on or before quarter-end” use **assigned month-end**, so Jan 3 counts as Q4. |
 | **Net worth table** | **Last observation per assigned month** (the last of seven same-day piggybacks, not all seven). **As of** shown is the assigned month-end. Storage stays every row (600 cap). |
 | **Net worth chart** | Same monthly series (not latest-per-quarter). Sparse yearly manuals stay sparse — no invented months. |
@@ -45,4 +45,4 @@ Home net-worth **reminder** still uses latest stored `as_of_date` + 1 calendar m
 
 One client train (cache-bust `STATIC_ASSET_VERSION`). Verify `docker build --target build`. Brad owns merge.
 
-**Verify:** Dec 2 today-as-of investment update assigns to Nov 30 on value-over-time / performance (November EMV and flow); seven piggyback rows collapse to one November table/chart point; a later today-as-of in the same month (e.g. Dec 26) piggybacks again and becomes December; past as-of does not piggyback; package succeeds.
+**Verify:** Dec 2 today-as-of investment update assigns to Nov 30 on value-over-time (November value and flow); seven piggyback rows collapse to one November table/chart point; a later today-as-of in the same month (e.g. Dec 26) piggybacks again and becomes December; past as-of does not piggyback; package succeeds.

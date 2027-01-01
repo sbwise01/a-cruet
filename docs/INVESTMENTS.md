@@ -1,10 +1,10 @@
-# Investment tracking and performance
+# Investment tracking
 
-**Status:** Shipped (2026-11-07). [`PRODUCT.md`](PRODUCT.md) §14. Same train as §15–§16: [`REPORTING_QUEUE.md`](REPORTING_QUEUE.md).
+**Status:** Shipped (2026-11-07). [`PRODUCT.md`](PRODUCT.md) §14. Percent report **retired** (2027-01-01); dollar split lives on [`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md). Same train as §15: [`REPORTING_QUEUE.md`](REPORTING_QUEUE.md).
 
-This file is the decided implementation plan. It is **not** envelope transactions and **not** holdings/tickers. It adds a monthly **net contribution** on opted-in snapshot **assets**, then a return report.
+This file is the decided implementation plan. It is **not** envelope transactions and **not** holdings/tickers. It adds a monthly **net contribution** on opted-in snapshot **assets**.
 
-Value over time ([`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md)) stays the dollar path for any item or group. This feature answers **how much of the change was new money vs gain or loss**.
+Value over time ([`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md)) is the dollar path **and** the stacked principal / contributions / growth split. This feature is the **investment flag** and **`flowCents`** so that split (and the net-worth sketch) can tell new money from gain or loss.
 
 ## What this is (and is not)
 
@@ -13,7 +13,8 @@ Snapshot items stay a **register of totals**, not a ledger of trades. An investm
 ```text
 asset (investment flag) ── monthly snapshot { cents, flowCents }
         │
-        └── simple monthly return ── trailing 12-month annualized return
+        └── value over time stack (principal / contributions / growth)
+        └── net-worth sketch run-rate (flagged assets only)
 ```
 
 This is **not**:
@@ -22,7 +23,7 @@ This is **not**:
 - Holdings, lots, tickers, cost basis, or a price feed
 - A server enum named `INVESTMENTS` (the **Investments** group remains a household ciphertext label)
 - Liabilities (paying down a loan is not a contribution)
-- Inferring return from value over time alone
+- A percent-return or trailing-annualized-performance report (`/reports/investment-performance` is gone)
 
 ## Decisions
 
@@ -34,15 +35,13 @@ This is **not**:
 | Monthly update | Same Update-value form as today. If flagged: **Current value** + **Net contribution this month** (empty = 0). If not flagged: value only |
 | Payload | Ciphertext `{ cents, flowCents? }`. Missing `flowCents` = 0 (old snapshots) |
 | Several updates in one month | **Sum** `flowCents` whose **assigned month-end** is that close ([`PERIOD_END.md`](PERIOD_END.md)). Ending value = latest snapshot assigned on or before that month-end (same as value over time) |
-| Return | Simple monthly: `r = (EMV − BMV − C) / BMV` when BMV > 0. Else no % that month (new/funded account). Chart = **trailing 12-month annualized** as `mean(r) × 12` (same as `sum(r) × (12/k)`). Not compound `(1+r)^12 − 1`. Not cumulative since inception |
-| Timing | No intra-month weighting (not Modified Dietz in v1). Contribution sits in the **assigned** month of the snapshot (Dec 2 → November) |
-| Report series | Flagged **assets**, plus **groups that contain at least one flagged asset**. Sum those members’ values and flows, then the same return math |
-| Mixed groups | Car in **Autos** is ignored for this report; a flagged brokerage in the same group is included |
+| Dollar report | [`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md) stacked area. No separate percent page |
+| Timing | Contribution sits in the **assigned** month of the snapshot (Dec 2 → November) |
+| Groups | Filter only. **Investments** is still a ciphertext label, not a server enum |
+| Mixed groups | A flagged brokerage in a mixed group still carries `flowCents`; the car does not |
 | Liabilities | Never flagged. Reject `investment: true` on a liability |
-| Envelopes | Out of this report (use Envelope balance / value over time as appropriate) |
-| Membership | Current flagged members (same rewrite-the-past rule as value over time) |
-| Chart / table | Monthly axis, year labels each January (same as value over time). Chart: **trailing 12-month annualized %**. Table: month-end, value, net contribution, monthly %, annualized % |
-| Dollar path | Remains `/reports/value-over-time`. This page does not replace it |
+| Envelopes | Out of this feature (use Envelope balance / value over time as appropriate) |
+| Membership | Current members (same rewrite-the-past rule as value over time) |
 | Scope | Household-wide (same DEK). Unlocked to write flows or view the report |
 | Admin | No extra `/users` column in v1 (`position_count` is enough) |
 | Offboard | Positions include `investment`. Snapshot export includes `flowCents` when present |
@@ -78,31 +77,25 @@ Do **not** reuse `ledger_transaction`. Do **not** store `flowCents` in plaintext
 - Update value: extra **Net contribution this month** only when flagged. Hint: money added (+) or withdrawn (−) since the last total; not a trade list
 - Live Net **unchanged** (still latest values; flows are not a second net)
 
-### `/reports/investment-performance`
+### Reports
 
-Unlock chrome like other reports. No bundle picker.
-
-- Heading **Investment performance**
-- One dropdown: flagged assets; then groups with ≥1 flagged asset
-- Trailing 12-month annualized-return chart; table as in Decisions
-- Hub tile on `/reports` (reuse `/media/report-graphs.png` unless a new media file exists)
+No `/reports/investment-performance` page. Old URL redirects to `/reports/value-over-time`.
 
 Bump `UserNav.STATIC_ASSET_VERSION` when JS ships.
 
 ## Releases
 
-One train with piggyback, net-worth sketch, and investment gain: [`REPORTING_QUEUE.md`](REPORTING_QUEUE.md).
+One train with piggyback and net-worth sketch: [`REPORTING_QUEUE.md`](REPORTING_QUEUE.md).
 
-This feature’s **schema** is release 1. Its **assets UI + performance page** are release 2. **Offboard / marketing** is release 3.
+This feature’s **schema** is release 1. Its **assets UI** is release 2. **Offboard / marketing** is release 3. The performance **percent page** shipped in R2 and was **removed** 2027-01-01.
 
 ## Out of scope
 
 - Envelope ledger for investments
 - Holdings, tickers, lots, dividends as their own lines, brokerage connections
 - Modified Dietz / intra-month weighting
-- IRR as a separate money-weighted metric (linked monthly TWR only)
+- IRR / trailing annualized percent as a report
 - Investment flag on liabilities
 - Admin **Investments** count
 - Membership history
-- Replacing value over time
-- `incomeCents` / drawdown (later-scope; not the gain report)
+- `incomeCents` / drawdown (later-scope)

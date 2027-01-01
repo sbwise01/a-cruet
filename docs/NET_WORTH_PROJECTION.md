@@ -57,7 +57,7 @@ Project **today’s live ingredients** item-by-item, then sum. Vesting, transfer
 | Horizon | **5 years**, **20** quarter-end steps from today. Not 10. Not a year picker |
 | Join | **Live Net today** (join B). Sparse quarterly history may leave a **gap**. Do **not** write a register row for “today” just to join |
 | Where | Dashed overlay on `/reports/net-worth` **chart only**. Table stays facts |
-| Toggle | Off by default. Independent of the gain-report toggle |
+| Toggle | Off by default |
 | Copy | *If this pace continued — not a prediction.* |
 | Grain | **Calendar quarters**, matching the asset reminder and statement PDFs — not 12 zero-filled months |
 | Investments | Flagged assets only. Each item: **median of last 4 quarter-sums of `flowCents`**, **median of last 4 quarterly simple returns** `r = (EMV − BMV − C) / BMV` when BMV > 0. Future: `C` lands on the notional balance; gain is `r × BMV`. A vest is one fat quarter; the median barely moves |
@@ -70,11 +70,11 @@ Project **today’s live ingredients** item-by-item, then sum. Vesting, transfer
 | Empty months | Not $0 flow. No observation in a quarter means that quarter is **missing** for the gate |
 | Depends on | Investment flag + contribution field ([`INVESTMENTS.md`](INVESTMENTS.md) R1–R2) |
 
-Shared investment run-rate with [`INVESTMENT_GAIN.md`](INVESTMENT_GAIN.md): same `r` and `C` medians. Net worth applies them **item-by-item** then sums. The gain report **sums first**. The two dashed lines may differ; they answer different questions.
+Investment run-rate (`r` and `C` medians) is **item-by-item** then summed. The retired gain report used to sum first ([`INVESTMENT_GAIN.md`](INVESTMENT_GAIN.md)); that page is gone.
 
 ## Releases
 
-One train with investments and gain: [`REPORTING_QUEUE.md`](REPORTING_QUEUE.md).
+One train with investments: [`REPORTING_QUEUE.md`](REPORTING_QUEUE.md).
 
 No new tables. **Piggyback + assigned-month chart + dashed line** shipped in release 2 (UI). **Landing copy** in release 3. Display/piggyback amended 2026-12-26: [`PERIOD_END.md`](PERIOD_END.md).
 

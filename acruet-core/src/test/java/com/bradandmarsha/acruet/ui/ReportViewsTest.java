@@ -16,14 +16,14 @@ class ReportViewsTest {
         assertTrue(html.contains("href=\"/reports/envelope-balance\""));
         assertTrue(html.contains("href=\"/reports/net-worth\""));
         assertTrue(html.contains("href=\"/reports/value-over-time\""));
-        assertTrue(html.contains("href=\"/reports/investment-performance\""));
-        assertTrue(html.contains("href=\"/reports/investment-gain\""));
         assertTrue(html.contains("Envelope transactions"));
         assertTrue(html.contains("Envelope balance chart"));
         assertTrue(html.contains("Net worth"));
         assertTrue(html.contains("Value over time"));
-        assertTrue(html.contains("Investment performance"));
-        assertTrue(html.contains("Investment gain over time"));
+        assertFalse(html.contains("href=\"/reports/investment-performance\""));
+        assertFalse(html.contains("href=\"/reports/investment-gain\""));
+        assertFalse(html.contains("Investment performance"));
+        assertFalse(html.contains("Investment gain over time"));
         assertFalse(html.contains("id=\"bundlePanel\""));
         assertFalse(html.contains("id=\"bundleSelect\""));
         assertFalse(html.contains("Add historical total"));
@@ -93,6 +93,7 @@ class ReportViewsTest {
         assertTrue(html.contains("data-report=\"value-over-time\""));
         assertTrue(html.contains("id=\"reportValueOverTimePanel\""));
         assertTrue(html.contains("id=\"valueSeriesSelect\""));
+        assertTrue(html.contains("Stacked principal, contributions, and growth"));
         assertTrue(html.contains("acruet-period.js"));
         assertTrue(html.contains("acruet-value-over-time.js"));
         assertTrue(html.contains("chart.umd.min.js"));
@@ -101,37 +102,7 @@ class ReportViewsTest {
         assertFalse(html.contains("id=\"bundleSelect\""));
         assertFalse(html.contains("acruet-reports.js"));
         assertFalse(html.contains("acruet-net-worth.js"));
-    }
-
-    @Test
-    void investmentPagesHaveNoBundlePicker() {
-        String performance = ReportViews.reportsPageHtml(
-                "",
-                "/lock.png",
-                ReportViews.ReportPage.INVESTMENT_PERFORMANCE,
-                "/tx.png",
-                "/chart.png",
-                "/assets.png");
-        assertTrue(performance.contains("data-report=\"investment-performance\""));
-        assertTrue(performance.contains("id=\"investmentPerformanceSelect\""));
-        assertTrue(performance.contains("acruet-period.js"));
-        assertTrue(performance.contains("acruet-investment-performance.js"));
-        assertTrue(performance.contains("Trailing 12-month annualized return"));
-        assertFalse(performance.contains("id=\"bundlePanel\""));
-
-        String gain = ReportViews.reportsPageHtml(
-                "",
-                "/lock.png",
-                ReportViews.ReportPage.INVESTMENT_GAIN,
-                "/tx.png",
-                "/chart.png",
-                "/assets.png");
-        assertTrue(gain.contains("data-report=\"investment-gain\""));
-        assertTrue(gain.contains("id=\"investmentGainProjectToggle\""));
-        assertTrue(gain.contains("acruet-period.js"));
-        assertTrue(gain.contains("acruet-investment-gain.js"));
-        assertTrue(gain.contains("acruet-projection.js"));
-        assertTrue(gain.contains("current principal"));
-        assertFalse(gain.contains("id=\"bundleSelect\""));
+        assertFalse(html.contains("acruet-investment-performance.js"));
+        assertFalse(html.contains("acruet-investment-gain.js"));
     }
 }

@@ -1,5 +1,5 @@
 /**
- * Snapshot value-over-time report — item or group, monthly carry-forward (PRODUCT.md §13).
+ * Snapshot value-over-time report — stacked principal, contributions, and growth (PRODUCT.md §13).
  */
 document.addEventListener('DOMContentLoaded', () => {
   const panel = document.getElementById('reportValueOverTimePanel');
@@ -197,11 +197,11 @@ document.addEventListener('DOMContentLoaded', () => {
       state.series = series;
       if (els.meta) {
         els.meta.textContent = series.length
-          ? `${series.length} month${series.length === 1 ? '' : 's'} · last known value carried forward`
+          ? `${series.length} month${series.length === 1 ? '' : 's'} · value = principal + contributions + growth`
           : '';
       }
       renderTable(series);
-      renderChart(series, selectedLabel());
+      renderChart(series);
     } catch (error) {
       if (els.meta) {
         els.meta.textContent = '';
@@ -213,19 +213,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function selectedLabel() {
-    if (!els.select) {
-      return 'Value';
-    }
-    const option = els.select.selectedOptions[0];
-    return option ? option.textContent : 'Value';
-  }
-
   async function loadSeries(key) {
     const [kind, id] = splitKey(key);
     if (kind === 'asset' || kind === 'liability') {
       const snapshots = await loadSnapshots(id);
-      return carryForwardSeries([snapshots]);
+      return decomposeSeries([snapshots]);
     }
     const wantKind = kind === 'asset-group' ? 'ASSET' : 'LIABILITY';
     const members = state.positions.filter((item) => item.groupId === id && item.kind === wantKind);
@@ -233,7 +225,7 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const member of members) {
       lists.push(await loadSnapshots(member.id));
     }
-    return carryForwardSeries(lists);
+    return decomposeSeries(lists);
   }
 
   function splitKey(key) {
@@ -261,26 +253,23 @@ document.addEventListener('DOMContentLoaded', () => {
         asOfDate: raw.asOfDate,
         createdAt: raw.createdAt || '',
         cents: Number(payload.cents ?? payload.totalCents ?? 0),
+        flowCents: Number(payload.flowCents || 0),
       });
     }
-    const latest = latestSnapshotPerAsOfDate(snapshots);
-    state.snapshotCache[positionId] = latest;
-    return latest;
+    snapshots.sort(compareSnapshots);
+    state.snapshotCache[positionId] = snapshots;
+    return snapshots;
   }
 
-  function latestSnapshotPerAsOfDate(snapshots) {
-    const byDate = new Map();
-    snapshots.forEach((snapshot) => {
-      const existing = byDate.get(snapshot.asOfDate);
-      if (!existing || String(snapshot.createdAt || '') >= String(existing.createdAt || '')) {
-        byDate.set(snapshot.asOfDate, snapshot);
-      }
-    });
-    return Array.from(byDate.values()).sort((left, right) =>
-      String(left.asOfDate).localeCompare(String(right.asOfDate)));
+  function compareSnapshots(left, right) {
+    const byDate = String(left.asOfDate).localeCompare(String(right.asOfDate));
+    if (byDate !== 0) {
+      return byDate;
+    }
+    return String(left.createdAt || '').localeCompare(String(right.createdAt || ''));
   }
 
-  function carryForwardSeries(memberLists) {
+  function decomposeSeries(memberLists) {
     const dated = memberLists.filter((list) => list.length);
     if (!dated.length) {
       return [];
@@ -296,20 +285,55 @@ document.addEventListener('DOMContentLoaded', () => {
       : monthEndsInclusive(monthEndOfDate(earliest), currentMonthEndIso());
     const points = [];
     months.forEach((monthEnd) => {
-      let sum = 0;
+      let cents = 0;
+      let principalCents = 0;
+      let contributionCents = 0;
       let any = false;
       memberLists.forEach((list) => {
-        const cents = latestCentsOnOrBefore(list, monthEnd);
-        if (cents != null) {
+        const part = decomposeMemberAt(list, monthEnd);
+        if (part) {
           any = true;
-          sum += cents;
+          cents += part.cents;
+          principalCents += part.principalCents;
+          contributionCents += part.contributionCents;
         }
       });
       if (any) {
-        points.push({ asOfDate: monthEnd, cents: sum });
+        points.push({
+          asOfDate: monthEnd,
+          cents,
+          principalCents,
+          contributionCents,
+          growthCents: cents - principalCents - contributionCents,
+        });
       }
     });
     return points;
+  }
+
+  function decomposeMemberAt(snapshots, monthEnd) {
+    const cents = latestCentsOnOrBefore(snapshots, monthEnd);
+    if (cents == null) {
+      return null;
+    }
+    const first = snapshots[0];
+    let contributionCents = 0;
+    snapshots.slice(1).forEach((snapshot) => {
+      if (window.AcruetPeriod) {
+        if (AcruetPeriod.onOrBefore(snapshot.asOfDate, monthEnd)) {
+          contributionCents += Number(snapshot.flowCents || 0);
+        }
+        return;
+      }
+      if (snapshot.asOfDate <= monthEnd) {
+        contributionCents += Number(snapshot.flowCents || 0);
+      }
+    });
+    return {
+      cents,
+      principalCents: Number(first.cents || 0),
+      contributionCents,
+    };
   }
 
   function latestCentsOnOrBefore(snapshots, asOfDate) {
@@ -385,23 +409,28 @@ document.addEventListener('DOMContentLoaded', () => {
       .slice()
       .reverse()
       .map((point) => {
-        const amountClass = point.cents < 0 ? ' class="report-amount-negative"' : '';
         return `<tr>
           <td>${escapeHtml(point.asOfDate)}</td>
-          <td${amountClass}>${escapeHtml(formatCents(point.cents))}</td>
+          <td${amountClass(point.principalCents)}>${escapeHtml(formatCents(point.principalCents))}</td>
+          <td${amountClass(point.contributionCents)}>${escapeHtml(formatCents(point.contributionCents))}</td>
+          <td${amountClass(point.growthCents)}>${escapeHtml(formatCents(point.growthCents))}</td>
         </tr>`;
       })
       .join('');
     els.table.innerHTML = `
       <table>
         <thead>
-          <tr><th>As of</th><th>Value</th></tr>
+          <tr><th>As of</th><th>Principal</th><th>Contributions</th><th>Growth</th></tr>
         </thead>
         <tbody>${rows}</tbody>
       </table>`;
   }
 
-  function renderChart(series, label) {
+  function amountClass(cents) {
+    return cents < 0 ? ' class="report-amount-negative"' : '';
+  }
+
+  function renderChart(series) {
     if (!els.canvas || !els.wrap) {
       return;
     }
@@ -414,34 +443,50 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     els.wrap.hidden = false;
-    const points = series.map((point) => ({
+    const pointsFor = (field) => series.map((point) => ({
       x: asOfTimestamp(point.asOfDate),
-      y: point.cents / 100,
+      y: point[field] / 100,
     }));
-    const xs = points.map((point) => point.x);
+    const xs = series.map((point) => asOfTimestamp(point.asOfDate));
     const minX = Math.min(...xs);
     const maxX = Math.max(...xs);
     const pad = Math.max((maxX - minX) * 0.03, 15 * 24 * 60 * 60 * 1000);
+    const stackStyle = (border, fill, fillTo) => ({
+      fill: fillTo,
+      tension: 0,
+      stepped: 'before',
+      pointRadius: 2,
+      spanGaps: false,
+      borderColor: border,
+      backgroundColor: fill,
+      stack: 'value',
+    });
     chartInstance = new Chart(els.canvas, {
       type: 'line',
       data: {
-        datasets: [{
-          label,
-          data: points,
-          borderColor: '#38bdf8',
-          backgroundColor: 'rgba(56, 189, 248, 0.15)',
-          fill: false,
-          tension: 0,
-          stepped: 'before',
-          pointRadius: 3,
-          spanGaps: false,
-        }],
+        datasets: [
+          {
+            label: 'Principal',
+            data: pointsFor('principalCents'),
+            ...stackStyle('#64748b', 'rgba(100, 116, 139, 0.55)', 'origin'),
+          },
+          {
+            label: 'Contributions',
+            data: pointsFor('contributionCents'),
+            ...stackStyle('#38bdf8', 'rgba(56, 189, 248, 0.45)', '-1'),
+          },
+          {
+            label: 'Growth',
+            data: pointsFor('growthCents'),
+            ...stackStyle('#34d399', 'rgba(52, 211, 153, 0.45)', '-1'),
+          },
+        ],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         parsing: false,
-        interaction: { mode: 'nearest', intersect: false },
+        interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: { labels: { color: '#e2e8f0' } },
           tooltip: {
@@ -452,7 +497,19 @@ document.addEventListener('DOMContentLoaded', () => {
               },
               label(context) {
                 const point = series[context.dataIndex];
-                return point ? formatCents(point.cents) : '';
+                if (!point) {
+                  return '';
+                }
+                const field = context.dataset.label === 'Principal'
+                  ? 'principalCents'
+                  : context.dataset.label === 'Contributions'
+                    ? 'contributionCents'
+                    : 'growthCents';
+                return `${context.dataset.label}: ${formatCents(point[field])}`;
+              },
+              footer(items) {
+                const point = series[items[0]?.dataIndex];
+                return point ? `Value: ${formatCents(point.cents)}` : '';
               },
             },
           },
@@ -475,6 +532,7 @@ document.addEventListener('DOMContentLoaded', () => {
             grid: { color: 'rgba(148, 163, 184, 0.15)' },
           },
           y: {
+            stacked: true,
             ticks: {
               color: '#94a3b8',
               callback(value) {

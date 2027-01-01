@@ -1,5 +1,5 @@
 /**
- * Month-end grace for snapshot reports (PRODUCT.md §13–§16, docs/PERIOD_END.md).
+ * Month-end grace for snapshot reports (PRODUCT.md §13–§15, docs/PERIOD_END.md).
  */
 window.AcruetPeriod = (() => {
   const GRACE_DAYS = 7;

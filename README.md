@@ -18,7 +18,7 @@ With a-cruet you can:
 - **Sign in** securely and manage your own envelopes
 - **Record deposits**, **withdrawals**, and **transfers** between envelopes
 - **Group envelopes into bundles** — each bundle is its own closed set of envelopes (for example a year or a vacation plan); transfers stay inside the bundle
-- **View reports** — a spreadsheet-style history and a chart of balances over time for the bundle you have selected, **value over time** for a snapshot item or group, **investment performance**, household **investment gain over time**, and an optional 5-year sketch on net worth
+- **View reports** — a spreadsheet-style history and a chart of balances over time for the bundle you have selected, **value over time** for a snapshot item or group (stacked principal, contributions, and growth), and an optional 5-year sketch on net worth
 - **Track other assets and liabilities** — cars, investment totals, loans, and similar items as dated snapshot values, separate from envelope transactions
 - **Group snapshot items** — optional household labels such as Investments or Autos so related assets and debts sit together. Envelope cash is its own Envelopes / Savings row
 - **Save a net worth history** — stamp today’s live Assets Net, or add past year-end totals you already wrote down. The Assets Net line is today only; the register is the history you keep
@@ -61,10 +61,10 @@ Technical requirements, architecture decisions, and rollout phases live in:
 - [`ASSETS.md`](docs/ASSETS.md) — snapshot assets/liabilities and asset groups (shipped)
 - [`DEVICE_UNLOCK.md`](docs/DEVICE_UNLOCK.md) — WebAuthn device unlock (shipped)
 - [`NET_WORTH.md`](docs/NET_WORTH.md) — net worth register (complete)
-- [`VALUE_OVER_TIME.md`](docs/VALUE_OVER_TIME.md) — snapshot value-over-time report (shipped)
-- [`INVESTMENTS.md`](docs/INVESTMENTS.md) — investment flag, monthly contribution, performance report (shipped)
+- [`VALUE_OVER_TIME.md`](docs/VALUE_OVER_TIME.md) — snapshot value-over-time stacked principal / contributions / growth (shipped)
+- [`INVESTMENTS.md`](docs/INVESTMENTS.md) — investment flag and monthly net contribution on snapshots (shipped; percent report retired)
 - [`NET_WORTH_PROJECTION.md`](docs/NET_WORTH_PROJECTION.md) — net-worth piggyback stamp, assigned-month chart, 5-year sketch (shipped)
-- [`INVESTMENT_GAIN.md`](docs/INVESTMENT_GAIN.md) — household investment gain over time + sketch (shipped)
+- [`INVESTMENT_GAIN.md`](docs/INVESTMENT_GAIN.md) — retired; dollar split lives on value over time
 - [`PERIOD_END.md`](docs/PERIOD_END.md) — 7-day month-end grace for snapshot reports
 - [`REPORTING_QUEUE.md`](docs/REPORTING_QUEUE.md) — one schema / UI / docs train for §14–§16 (shipped)
 - [`OPERATIONS.md`](docs/OPERATIONS.md) — Keycloak admin console steps (including after operator CR re-apply)

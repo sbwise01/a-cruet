@@ -1,6 +1,6 @@
 # A Cruet
 
-**a-cruet** is a **personal financial management** application for a household. Envelope budgeting is still the transaction core — savings set aside by purpose, with deposits, withdrawals, transfers, and reports. The product also covers snapshot **asset and liability** tracking, a household **net worth** history (live Assets Net plus saved observations, including past year-end totals, optional 5-year sketch), **value over time** for snapshot items and groups, **investment performance** on opted-in assets (monthly value plus net contribution — not envelope transactions), and a household **investment gain over time** report (dollar gain, optional sketch).
+**a-cruet** is a **personal financial management** application for a household. Envelope budgeting is still the transaction core — savings set aside by purpose, with deposits, withdrawals, transfers, and reports. The product also covers snapshot **asset and liability** tracking, a household **net worth** history (live Assets Net plus saved observations, including past year-end totals, optional 5-year sketch), and **value over time** for snapshot items and groups (stacked principal, contributions, and growth from snapshot values and net contributions).
 
 The vision is unchanged and is the footer verse: *The wise store up choice food and olive oil, but fools gulp theirs down.* (Proverbs 21:20)
 
@@ -462,7 +462,7 @@ Groups are **not** envelope bundles: they do not isolate a ledger and they do no
 | Active cap | **20** groups per household. Archived groups do not count |
 | Admin | Operational **`position_group_count`** (active) — never decrypted names |
 | Offboard | Export includes groups and each item’s group id |
-| Follow-on | Value-over-time (Section 13) and investment performance (Section 14) filter by group. Investment gain over time (Section 16) does **not** |
+| Follow-on | Value-over-time (Section 13) filters by group. Investment flag (Section 14) still filters groups for net-worth sketch ingredients |
 
 #### Cross-references
 
@@ -473,11 +473,11 @@ Groups are **not** envelope bundles: they do not isolate a ledger and they do no
 | Household DEK | Section 7 |
 | Implementation plan | [`ASSETS.md`](ASSETS.md) |
 
-### 13. Value over time ✅ locked (2026-11-07)
+### 13. Value over time ✅ locked (2026-11-07; stacked split 2027-01-01)
 
-Client-side **value-over-time** chart of snapshot register history for one series: an **asset**, **asset group**, **liability**, or **liability group**. Not holdings, tickers, or investment performance. Shipped plan: [`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md).
+Client-side **value-over-time** chart of snapshot register history for one series: an **asset**, **asset group**, **liability**, or **liability group**. Not holdings, tickers, or percent return. Shipped plan: [`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md).
 
-The net-worth report stays the household observation series (stored points only). This report resamples **item snapshots** to **assigned month-end** (7-day grace; [`PERIOD_END.md`](PERIOD_END.md)) and carries the last known value forward.
+The net-worth report stays the household observation series (stored points only). This report resamples **item snapshots** to **assigned month-end** (7-day grace; [`PERIOD_END.md`](PERIOD_END.md)) and carries the last known value forward, then splits that dollar path into **principal + contributions + growth**.
 
 The server still never sees amounts. **Envelopes / Savings** is not on this dropdown.
 
@@ -486,11 +486,12 @@ The server still never sees amounts. **Envelopes / Savings** is not on this drop
 | Series | One dropdown, four optgroups: asset, asset group, liability, liability group |
 | Membership | **Current** members of that kind (regrouping rewrites the group chart’s past) |
 | Mixed groups | Two entries when a group has both kinds |
-| Chart | Assigned month-end points from first snapshot through the last elapsed month-end, **plus** the in-progress month-end if a snapshot already assigns to it; carry last value forward; no $0 before the first snapshot |
+| Chart | Stacked area of **principal**, **contributions**, and **growth** at assigned month-end from first snapshot through the last elapsed month-end, **plus** the in-progress month-end if a snapshot already assigns to it; carry last value forward; no $0 before the first snapshot |
+| Split | **Principal** = first snapshot `cents`. **Contributions** = cumulative `flowCents` after that first snapshot (missing = 0). **Growth** = value − principal − contributions. Identity always holds |
 | X axis | Monthly ticks; **year** label each January |
-| Table | Same monthly series |
+| Table | Same monthly series: as of, principal, contributions, growth |
 | Storage | Existing `financial_position_snapshot` only — no new table |
-| Path | `/reports/value-over-time` (unlocked). Hub tile on `/reports` |
+| Path | `/reports/value-over-time` (unlocked). Hub tile on `/reports`. Old `/reports/investment-performance` and `/reports/investment-gain` redirect here |
 
 #### Cross-references
 
@@ -499,16 +500,15 @@ The server still never sees amounts. **Envelopes / Savings** is not on this drop
 | Snapshot register | Section 9 |
 | Asset groups | Section 12 |
 | Net worth report (different series) | Section 11 |
-| Investment performance (contribution + return) | Section 14 |
-| Investment gain over time (dollar gain) | Section 16 |
+| Investment flag / `flowCents` | Section 14 |
 | Implementation plan | [`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md) |
 | Period-end grace | [`PERIOD_END.md`](PERIOD_END.md) |
 
-### 14. Investment tracking and performance ✅ shipped (2026-11-07)
+### 14. Investment tracking ✅ shipped (2026-11-07; percent report retired 2027-01-01)
 
-Monthly **performance** for snapshot **assets** the household opts in. Not envelope transactions (too much precision). Not holdings or tickers. Implementation plan: [`INVESTMENTS.md`](INVESTMENTS.md).
+Opt-in **net contribution** on snapshot **assets**. Not envelope transactions (too much precision). Not holdings or tickers. Implementation plan: [`INVESTMENTS.md`](INVESTMENTS.md).
 
-Value over time (Section 13) stays the dollar path. This feature adds a **net contribution** on each monthly update so the client can tell new money from gain or loss.
+Value over time (Section 13) is the dollar path **and** the stacked split (principal / contributions / growth). This feature is the **investment flag** and **`flowCents`** on monthly updates so that split (and the net-worth sketch) can tell new money from gain or loss. The `/reports/investment-performance` percent page is **removed**.
 
 | Item | Decision |
 |------|----------|
@@ -516,11 +516,10 @@ Value over time (Section 13) stays the dollar path. This feature adds a **net co
 | Set flag | Add-asset checkbox. Existing: row control, **not** the Update-value form |
 | Monthly fields | Flagged: current value + **net contribution** (empty = 0). Unflagged: value only |
 | Payload | Ciphertext `{ cents, flowCents? }`. Missing flow = 0 |
-| Return | Simple monthly `(EMV − BMV − C) / BMV` when BMV > 0; chart is **trailing 12-month annualized** as `mean(r) × 12`. No compound-up of a short window. No Modified Dietz in v1 |
 | Several updates in a month | Sum flows whose **assigned month-end** is that close; value from latest snapshot assigned on or before that month-end ([`PERIOD_END.md`](PERIOD_END.md)) |
-| Report | `/reports/investment-performance`: flagged assets and groups with ≥1 flagged asset. Chart = trailing 12-month annualized %. Table = value, flow, monthly %, annualized % |
+| Dollar report | Section 13 (stacked area). No separate percent report |
 | Groups | Filter only. **Investments** is still a ciphertext label, not a server enum |
-| Liabilities / envelopes | Never flagged. Not on this report |
+| Liabilities / envelopes | Never flagged |
 | Storage | `V16` boolean column. No flow table. No envelope reuse |
 | Admin | No extra count in v1 |
 
@@ -530,10 +529,9 @@ Value over time (Section 13) stays the dollar path. This feature adds a **net co
 |-------|---------|
 | Snapshot register (one total, no trades) | Section 9 |
 | Asset groups (filter, not type) | Section 12 |
-| Value over time (dollar path) | Section 13 |
+| Value over time (dollar path + stacked split) | Section 13 |
 | Implementation plan | [`INVESTMENTS.md`](INVESTMENTS.md) |
 | Period-end grace | [`PERIOD_END.md`](PERIOD_END.md) |
-| Investment gain over time | Section 16 |
 | Net-worth sketch (uses `flowCents`) | Section 15 |
 
 ### 15. Net worth piggyback + projection ✅ shipped (2026-11-07)
@@ -553,7 +551,7 @@ Follow-on to the shipped register (Section 11). Implementation: [`NET_WORTH_PROJ
 | Horizon | 5 years, 20 quarter-end steps. Join = live Net (gap after last stamp is OK). No register write to join |
 | Overlay | Chart only, toggle off by default |
 | Gate | 4 consecutive quarters in the trailing 12 months on a moving item, using **assigned month-end** for quarter membership. Year-end net-worth totals and frozen assets do not count |
-| Sequence | One train with §14 and §16: [`REPORTING_QUEUE.md`](REPORTING_QUEUE.md) — schema, then all UI (including piggyback and both sketches), then export/docs |
+| Sequence | One train with §14: [`REPORTING_QUEUE.md`](REPORTING_QUEUE.md). §16 gain page retired 2027-01-01 |
 
 #### Cross-references
 
@@ -561,33 +559,12 @@ Follow-on to the shipped register (Section 11). Implementation: [`NET_WORTH_PROJ
 |-------|---------|
 | Net worth register | Section 11 |
 | Investment flag / `flowCents` | Section 14 |
-| Investment gain sketch (household cousin) | Section 16 |
 | Implementation plan | [`NET_WORTH_PROJECTION.md`](NET_WORTH_PROJECTION.md) |
 | Period-end grace | [`PERIOD_END.md`](PERIOD_END.md) |
 
-### 16. Investment gain over time ✅ shipped (2026-11-07)
+### 16. Investment gain over time ❌ retired (2027-01-01)
 
-Household **dollar gain** of opted-in investments. Implementation: [`INVESTMENT_GAIN.md`](INVESTMENT_GAIN.md).
-
-Not percent (that is Section 14). Not account level (that is Section 13). **Household only**, no dropdown, **no groups**. An asset’s **first snapshot is principal, not gain** — a late backfill must not spike household income. After that, each item is `EMV − BMV − C`; household gain is the sum. Chart is **current combined principal × trailing 12-month annualized return** — the annual dollar income on that pile if you stopped contributing. Contributions change the pile, they are not income, and the line does not reset in January. Optional 5-year dash uses the **same investment return** as Section 15 with **C = 0**. Gate is 4 consecutive quarters on the **combined** flagged series. Drawdown / `incomeCents` later-scope.
-
-| Item | Decision |
-|------|----------|
-| Path | `/reports/investment-gain`. Hub tile. Same UI release as Section 14 ([`REPORTING_QUEUE.md`](REPORTING_QUEUE.md) R2) |
-| Series | All flagged assets. First snapshot is principal, not gain. No groups, no per-asset zoom |
-| Chart | Principal × trailing annualized return, monthly axis, January year labels |
-| Table | Month, gain, annualized gain; skip empty $0 months |
-| Projection | Chart only, 5 years, C = 0, toggle off; join = last chart point; 4-quarter gate (any flagged snapshot’s **assigned month-end** counts for the quarter) |
-| Name | **Investment gain over time** — not income |
-
-#### Cross-references
-
-| Topic | Section |
-|-------|---------|
-| Investment performance | Section 14 |
-| Net-worth sketch | Section 15 |
-| Value over time | Section 13 |
-| Implementation plan | [`INVESTMENT_GAIN.md`](INVESTMENT_GAIN.md) |
+The household **percent × principal** “annual income” chart was wildly off (trillion-dollar gains). **Removed.** Dollar split of snapshot value is **Section 13** (principal / contributions / growth). Old path `/reports/investment-gain` redirects there. Flag + `flowCents` stay in Section 14 for the stack and the net-worth sketch. Plan file kept as history: [`INVESTMENT_GAIN.md`](INVESTMENT_GAIN.md).
 
 ## Product requirements
 
@@ -595,7 +572,7 @@ Not percent (that is Section 14). Not account level (that is Section 13). **Hous
 - Application operates on both server side and client side
 - Client side consists of HTML and JavaScript delivered to a web browser which serves as the front end
 - Server side consists of REST based API resources running on the Tomcat server
-- The application's primary purpose is **personal financial management**: envelope budgeting (ledger accounts as savings categories such as christmas fund, vacation fund, health fund), snapshot asset and liability tracking, transaction and balance reporting, a household net worth history (live Assets Net plus saved observations, including past year-end totals; piggyback stamp and optional 5-year sketch), value-over-time charts of snapshot items and groups, investment performance on opted-in assets (monthly value plus net contribution; trailing 12-month annualized return), and a household investment-gain report (principal × trailing annualized return, optional sketch)
+- The application's primary purpose is **personal financial management**: envelope budgeting (ledger accounts as savings categories such as christmas fund, vacation fund, health fund), snapshot asset and liability tracking, transaction and balance reporting, a household net worth history (live Assets Net plus saved observations, including past year-end totals; piggyback stamp and optional 5-year sketch), and value-over-time charts of snapshot items and groups (stacked principal, contributions, and growth from snapshot values and net contributions)
 - The application will be integrated with auth.home.bradandmarsha.com for authentication of users of the application
 - The application will store data in a cloud native postgres database instance
 - The data stored by the application will be encrypted using client side encryption.  The web server will only receive data in encrypted form and store it in the database encrypted.
@@ -650,10 +627,9 @@ Not percent (that is Section 14). Not account level (that is Section 13). **Hous
     - optional **investment** flag on a snapshot asset (plaintext; monthly net contribution in the snapshot ciphertext; not an envelope ledger)
   - quarterly reminder to update snapshot assets and liabilities (home modal on the last 7 days of Mar / Jun / Sep / Dec; Not now / Done)
   - net worth register (household; manual historical totals; save current from live Net; sign-in reminder when latest as-of is ≥ 1 month old)
-  - value-over-time report for a snapshot asset, asset group, liability, or liability group (monthly axis; carry last value forward)
-  - investment performance for opted-in snapshot assets (monthly value + net contribution; trailing 12-month annualized return; not envelope transactions)
+  - value-over-time report for a snapshot asset, asset group, liability, or liability group (monthly stacked principal / contributions / growth; carry last value forward)
+  - investment flag and net contribution on opted-in snapshot assets (feeds value-over-time split and the net-worth sketch; not envelope transactions; no percent report)
   - net-worth piggyback: today-as-of position snapshot appends COMPUTED; net-worth chart/table latest per assigned month (7-day month-end grace); optional 5-year dashed sketch from live Net (4-quarter gate)
-  - investment gain over time (all flagged assets summed; principal × trailing annualized return; optional 5-year sketch with C = 0)
 - The application will support the following administrative workflows:
   - approve new user applications
   - assign administrators
