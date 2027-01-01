@@ -16,7 +16,7 @@ class UserPageLayoutTest {
         assertTrue(html.contains("Envelope budgeting"));
         assertTrue(html.contains("Group snapshot items"));
         assertTrue(html.contains("value over time"));
-        assertTrue(html.contains("principal, contributions, and growth"));
+        assertTrue(html.contains("this month’s contributions and growth"));
         assertTrue(html.contains("Save a net worth history"));
         assertTrue(html.contains("year-end totals"));
         assertTrue(html.contains("keep a net worth history"));

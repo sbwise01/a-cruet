@@ -1,6 +1,6 @@
 # Value over time (snapshot items and groups)
 
-**Status:** Shipped (2026-11-07). Stacked principal / contributions / growth (2027-01-01). Locked in [`PRODUCT.md`](PRODUCT.md) §13. Investment **flag + `flowCents`** stay in [`INVESTMENTS.md`](INVESTMENTS.md). Percent and household-gain pages are retired ([`INVESTMENT_GAIN.md`](INVESTMENT_GAIN.md)).
+**Status:** Shipped (2026-11-07). Period split (2027-01-01). Value line + contribution/growth bars (2027-01-01). Locked in [`PRODUCT.md`](PRODUCT.md) §13. Investment **flag + `flowCents`** stay in [`INVESTMENTS.md`](INVESTMENTS.md). Percent and household-gain pages are retired ([`INVESTMENT_GAIN.md`](INVESTMENT_GAIN.md)).
 
 This file is the decided implementation plan for a household **value-over-time** report of snapshot assets, liabilities, and groups.
 
@@ -20,7 +20,7 @@ Prior growth is **not** stacked again. It has already become next month’s prin
 dropdown ── asset | liability ── that item's snapshots
         └── asset group | liability group ── current members of that kind ── sum
                               └── month-end points, carry last value forward
-                              └── stacked area: principal, contributions, growth
+                              └── value line + this month’s contribution / growth bars
 ```
 
 This is **not**:
@@ -43,7 +43,7 @@ This is **not**:
 | Envelopes | **Not** on this dropdown |
 | Membership | **Current** members of that kind. No membership ledger |
 | Liabilities | Positive amounts owed (same as `/assets`) |
-| Chart | Stacked area of **principal**, **contributions**, and **growth** at each **assigned month-end** from the first snapshot month through the **last elapsed month-end**, plus the **in-progress** month-end when a snapshot already assigns to it |
+| Chart | Two panels at each **assigned month-end**: stepped **value** line, then grouped **bars** of this month’s contributions and growth (so growth-overtaking-saving is visible; negatives drop below zero). First snapshot month through the **last elapsed month-end**, plus the **in-progress** month-end when a snapshot already assigns to it |
 | Carry-forward | y = latest snapshot whose **assigned month-end** ≤ that close (tie-break `created_at`). Repeat last value through this month. No point before the first snapshot (do not start at $0) |
 | Principal | Prior assigned month-end value (carry-forward). First month of an item = first snapshot `cents`. Last month’s growth is already inside this pile |
 | Contributions | `flowCents` whose **assigned month-end is this close only**. Missing `flowCents` = 0. First-snapshot flow is **not** counted (opening is principal, not a contribution) |
@@ -76,7 +76,7 @@ Selecting a group may fetch snapshots for each current member of that kind (hous
 
 - Heading **Value over time**
 - One dropdown; changing it redraws the chart and table
-- Stacked area (Chart.js), then table
+- Value line and contribution/growth bars (Chart.js), then table
 - Hub tile on `/reports` next to Net worth
 
 Bump `UserNav.STATIC_ASSET_VERSION` when JS ships.
@@ -87,6 +87,7 @@ Bump `UserNav.STATIC_ASSET_VERSION` when JS ships.
 2. **Hub tile + docs** — `/reports` tile; PRODUCT §13; README / marketing; README To Do **#3** closed. ✅ (2026-11-07; `docker build --target build`)
 3. **Stacked split** — retire percent/gain reports; chart and table are principal / contributions / growth. ✅ (2027-01-01)
 4. **Period growth** — principal rolls forward; contributions and growth are this month only. ✅ (2027-01-01)
+5. **Two-panel chart** — value line plus contribution/growth bars. ✅ (2027-01-01)
 
 Verify with `docker build --target build`. Brad owns commit/PR unless asked that turn.
 
