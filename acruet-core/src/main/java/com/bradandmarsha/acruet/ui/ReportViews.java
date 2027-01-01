@@ -344,7 +344,7 @@ public final class ReportViews {
                 <section id="reportsPanel">
                   <div id="reportValueOverTimePanel">
                     <h2>Value over time</h2>
-                    <p class="hint">Stacked principal, contributions, and growth. Months without an update keep the last amount. Year labels mark January.</p>
+                    <p class="hint">Stacked principal, contributions, and growth. Growth is this month only; last month’s gain is already in principal. Months without an update keep the last amount. Year labels mark January.</p>
                     <label for="valueSeriesSelect">Item</label>
                     <div class="bundle-bar">
                       <select id="valueSeriesSelect" aria-label="Snapshot series"></select>

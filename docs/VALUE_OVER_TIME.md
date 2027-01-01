@@ -8,11 +8,13 @@ This file is the decided implementation plan for a household **value-over-time**
 
 The net-worth report plots **saved household observations** on a yearly time axis. This report plots **snapshot register history** for one series the user picks: an asset, an asset group, a liability, or a liability group.
 
-Amounts stay ciphertext. The browser decrypts `GET /positions/{id}/snapshots` and resamples to **assigned month-end** (7-day grace; [`PERIOD_END.md`](PERIOD_END.md)), carrying the last known value forward, then splits that dollar path:
+Amounts stay ciphertext. The browser decrypts `GET /positions/{id}/snapshots` and resamples to **assigned month-end** (7-day grace; [`PERIOD_END.md`](PERIOD_END.md)), carrying the last known value forward, then splits **each month** as:
 
 ```text
-value = principal + contributions + growth
+this month's value = this month's principal + this month's contributions + this month's growth
 ```
+
+Prior growth is **not** stacked again. It has already become next month’s principal.
 
 ```text
 dropdown ── asset | liability ── that item's snapshots
@@ -43,10 +45,10 @@ This is **not**:
 | Liabilities | Positive amounts owed (same as `/assets`) |
 | Chart | Stacked area of **principal**, **contributions**, and **growth** at each **assigned month-end** from the first snapshot month through the **last elapsed month-end**, plus the **in-progress** month-end when a snapshot already assigns to it |
 | Carry-forward | y = latest snapshot whose **assigned month-end** ≤ that close (tie-break `created_at`). Repeat last value through this month. No point before the first snapshot (do not start at $0) |
-| Principal | First snapshot `cents` for that item (opening pile). Unchanged on later months |
-| Contributions | Cumulative `flowCents` of snapshots **after** the first whose assigned month-end ≤ T. Missing `flowCents` = 0. First-snapshot flow is **not** counted (opening is principal, not a contribution) |
-| Growth | Residual: `value − principal − contributions`. Identity always holds. May be negative |
-| Unflagged items | Contributions stay 0. Growth is value minus opening principal |
+| Principal | Prior assigned month-end value (carry-forward). First month of an item = first snapshot `cents`. Last month’s growth is already inside this pile |
+| Contributions | `flowCents` whose **assigned month-end is this close only**. Missing `flowCents` = 0. First-snapshot flow is **not** counted (opening is principal, not a contribution) |
+| Growth | This month only: `value − principal − contributions` (= EMV − BMV − C). May be negative. Does **not** include prior months’ gains |
+| Unflagged items | Contributions stay 0. Growth is this month’s value change |
 | Group sum | Each month, sum members’ principal, contributions, value, then growth; a member with no snapshot yet contributes 0 that month |
 | X axis | Monthly ticks; **year** label when the month is January; other months unlabeled |
 | Table | Same monthly series: **as of, principal, contributions, growth** |
@@ -84,6 +86,7 @@ Bump `UserNav.STATIC_ASSET_VERSION` when JS ships.
 1. **Page + chart** — route, dropdown, monthly carry-forward line + table, cache-bust. ✅ (2026-11-07; `docker build --target build`)
 2. **Hub tile + docs** — `/reports` tile; PRODUCT §13; README / marketing; README To Do **#3** closed. ✅ (2026-11-07; `docker build --target build`)
 3. **Stacked split** — retire percent/gain reports; chart and table are principal / contributions / growth. ✅ (2027-01-01)
+4. **Period growth** — principal rolls forward; contributions and growth are this month only. ✅ (2027-01-01)
 
 Verify with `docker build --target build`. Brad owns commit/PR unless asked that turn.
 
