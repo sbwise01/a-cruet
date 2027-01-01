@@ -355,7 +355,7 @@ public final class ReportViews {
                 <section id="reportsPanel">
                   <div id="reportValueOverTimePanel">
                     <h2>Value over time</h2>
-                    <p class="hint">Value is the account total. Bars compare this month’s contributions and growth — when growth overtakes saving, and when it could stand in for income. Months without an update keep the last amount. Year labels mark January.</p>
+                    <p class="hint">Value is the account total. The lower chart overlays this month’s contributions and growth on the same scale — when growth overtakes saving, and when it could stand in for income. Months without an update keep the last amount. Year labels mark January.</p>
                     <label for="valueSeriesSelect">Item</label>
                     <div class="bundle-bar">
                       <select id="valueSeriesSelect" aria-label="Snapshot series"></select>

@@ -515,25 +515,30 @@ document.addEventListener('DOMContentLoaded', () => {
         },
       },
     });
+    const changeLine = (border, fill) => ({
+      fill: false,
+      tension: 0,
+      stepped: 'before',
+      pointRadius: 3,
+      pointHoverRadius: 5,
+      borderWidth: 2,
+      spanGaps: false,
+      borderColor: border,
+      backgroundColor: fill,
+    });
     changeChartInstance = new Chart(els.changeCanvas, {
-      type: 'bar',
+      type: 'line',
       data: {
         datasets: [
           {
             label: 'Contributions',
             data: pointsFor('contributionCents'),
-            backgroundColor: 'rgba(56, 189, 248, 0.85)',
-            borderColor: '#38bdf8',
-            borderWidth: 0,
-            maxBarThickness: 18,
+            ...changeLine('#38bdf8', '#38bdf8'),
           },
           {
             label: 'Growth',
             data: pointsFor('growthCents'),
-            backgroundColor: 'rgba(52, 211, 153, 0.85)',
-            borderColor: '#34d399',
-            borderWidth: 0,
-            maxBarThickness: 18,
+            ...changeLine('#34d399', '#34d399'),
           },
         ],
       },

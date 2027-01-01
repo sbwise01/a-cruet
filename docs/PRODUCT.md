@@ -486,7 +486,7 @@ The server still never sees amounts. **Envelopes / Savings** is not on this drop
 | Series | One dropdown, four optgroups: asset, asset group, liability, liability group |
 | Membership | **Current** members of that kind (regrouping rewrites the group chart’s past) |
 | Mixed groups | Two entries when a group has both kinds |
-| Chart | Two panels: **value** as a stepped line, then **grouped bars** of this month’s **contributions** and **growth** (negatives drop below zero). Assigned month-end from first snapshot through the last elapsed month-end, **plus** the in-progress month-end if a snapshot already assigns to it; carry last value forward; no $0 before the first snapshot |
+| Chart | Two panels: **value** as a stepped line, then **overlaid lines** of this month’s **contributions** and **growth** on one scale (so relative size and crossover are visible; negatives drop below zero). Assigned month-end from first snapshot through the last elapsed month-end, **plus** the in-progress month-end if a snapshot already assigns to it; carry last value forward; no $0 before the first snapshot |
 | Split | **Per month**, not lifetime. **Principal** = prior month-end value (opening snapshot on the first month). Last month’s growth is already inside it. **Contributions** = `flowCents` assigned to **this** month only (first-snapshot flow excluded). **Growth** = value − principal − contributions = this month’s gain or loss. Identity always holds |
 | X axis | Monthly ticks; **year** label each January |
 | Table | Same monthly series: as of, principal, contributions, growth |
@@ -517,7 +517,7 @@ Value over time (Section 13) is the dollar path **and** the monthly split (princ
 | Monthly fields | Flagged: current value + **net contribution** (empty = 0). Unflagged: value only |
 | Payload | Ciphertext `{ cents, flowCents? }`. Missing flow = 0 |
 | Several updates in a month | Sum flows whose **assigned month-end** is that close; value from latest snapshot assigned on or before that month-end ([`PERIOD_END.md`](PERIOD_END.md)) |
-| Dollar report | Section 13 (value line + monthly contribution/growth bars). No separate percent report |
+| Dollar report | Section 13 (value line + monthly contribution/growth overlay). No separate percent report |
 | Groups | Filter only. **Investments** is still a ciphertext label, not a server enum |
 | Liabilities / envelopes | Never flagged |
 | Storage | `V16` boolean column. No flow table. No envelope reuse |
@@ -627,7 +627,7 @@ The household **percent × principal** “annual income” chart was wildly off 
     - optional **investment** flag on a snapshot asset (plaintext; monthly net contribution in the snapshot ciphertext; not an envelope ledger)
   - quarterly reminder to update snapshot assets and liabilities (home modal on the last 7 days of Mar / Jun / Sep / Dec; Not now / Done)
   - net worth register (household; manual historical totals; save current from live Net; sign-in reminder when latest as-of is ≥ 1 month old)
-  - value-over-time report for a snapshot asset, asset group, liability, or liability group (value line plus this month’s contribution and growth bars; carry last value forward)
+  - value-over-time report for a snapshot asset, asset group, liability, or liability group (value line plus this month’s contribution and growth overlay; carry last value forward)
   - investment flag and net contribution on opted-in snapshot assets (feeds value-over-time split and the net-worth sketch; not envelope transactions; no percent report)
   - net-worth piggyback: today-as-of position snapshot appends COMPUTED; net-worth chart/table latest per assigned month (7-day month-end grace); optional 5-year dashed sketch from live Net (per-item freeze until 4 closed quarters)
 - The application will support the following administrative workflows:
