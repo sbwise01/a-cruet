@@ -66,14 +66,28 @@ public class ReportsResource {
     @Path("investment-performance")
     @Produces(MediaType.TEXT_HTML)
     public Response investmentPerformance(@Context HttpServletRequest request) {
-        return page(request, ReportPage.INVESTMENT_PERFORMANCE);
+        return redirectToValueOverTime(request);
     }
 
     @GET
     @Path("investment-gain")
     @Produces(MediaType.TEXT_HTML)
     public Response investmentGain(@Context HttpServletRequest request) {
-        return page(request, ReportPage.INVESTMENT_GAIN);
+        return redirectToValueOverTime(request);
+    }
+
+    private Response redirectToValueOverTime(HttpServletRequest request) {
+        Optional<OidcUser> oidcUser = UserSession.oidcUser(request);
+        Optional<AcruetUser> user = UserSession.acruetUser(request);
+        if (oidcUser.isEmpty() || user.isEmpty()) {
+            return Response.seeOther(UriBuilder.fromPath("/auth/login").build()).build();
+        }
+        if (!user.get().keySetupComplete()) {
+            return Response.seeOther(
+                            UriBuilder.fromPath(HouseholdJoinService.initialKeySetupPath(user.get())).build())
+                    .build();
+        }
+        return Response.seeOther(UriBuilder.fromPath("/reports/value-over-time").build()).build();
     }
 
     private Response page(HttpServletRequest request, ReportPage reportPage) {

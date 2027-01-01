@@ -10,9 +10,7 @@ public final class ReportViews {
         ENVELOPE_TRANSACTIONS("transactions", "Envelope transactions"),
         ENVELOPE_BALANCE("chart", "Envelope balance chart"),
         NET_WORTH("net-worth", "Net worth"),
-        VALUE_OVER_TIME("value-over-time", "Value over time"),
-        INVESTMENT_PERFORMANCE("investment-performance", "Investment performance"),
-        INVESTMENT_GAIN("investment-gain", "Investment gain over time");
+        VALUE_OVER_TIME("value-over-time", "Value over time");
 
         private final String dataReport;
         private final String title;
@@ -223,8 +221,6 @@ public final class ReportViews {
             case ENVELOPE_BALANCE -> envelopeBalanceHtml();
             case NET_WORTH -> netWorthHtml();
             case VALUE_OVER_TIME -> valueOverTimeHtml();
-            case INVESTMENT_PERFORMANCE -> investmentPerformanceHtml();
-            case INVESTMENT_GAIN -> investmentGainHtml();
         };
     }
 
@@ -252,14 +248,6 @@ public final class ReportViews {
                         <img src="%s" alt="Value over time">
                         <span class="report-tile-label">Value over time</span>
                       </a>
-                      <a class="report-tile" href="/reports/investment-performance">
-                        <img src="%s" alt="Investment performance">
-                        <span class="report-tile-label">Investment performance</span>
-                      </a>
-                      <a class="report-tile" href="/reports/investment-gain">
-                        <img src="%s" alt="Investment gain over time">
-                        <span class="report-tile-label">Investment gain over time</span>
-                      </a>
                     </div>
                   </div>
                 </section>
@@ -268,8 +256,6 @@ public final class ReportViews {
                         escapeAttr(transactionsImageUrl),
                         escapeAttr(chartImageUrl),
                         escapeAttr(netWorthImageUrl),
-                        escapeAttr(chartImageUrl),
-                        escapeAttr(chartImageUrl),
                         escapeAttr(chartImageUrl));
     }
 
@@ -358,7 +344,7 @@ public final class ReportViews {
                 <section id="reportsPanel">
                   <div id="reportValueOverTimePanel">
                     <h2>Value over time</h2>
-                    <p class="hint">Snapshot amounts by month. Months without an update keep the last amount. Year labels mark January.</p>
+                    <p class="hint">Stacked principal, contributions, and growth. Months without an update keep the last amount. Year labels mark January.</p>
                     <label for="valueSeriesSelect">Item</label>
                     <div class="bundle-bar">
                       <select id="valueSeriesSelect" aria-label="Snapshot series"></select>
@@ -368,56 +354,6 @@ public final class ReportViews {
                       <canvas id="valueOverTimeChart"></canvas>
                     </div>
                     <div id="valueOverTimeTable" class="report-table-wrap"></div>
-                    <p class="report-panel-actions">
-                      <a href="/reports" class="secondary">Back to reports</a>
-                    </p>
-                  </div>
-                  <p id="reportError" class="error" hidden></p>
-                </section>
-                """;
-    }
-
-    private static String investmentPerformanceHtml() {
-        return """
-                <section id="reportsPanel">
-                  <div id="reportInvestmentPerformancePanel">
-                    <h2>Investment performance</h2>
-                    <p class="hint">Trailing 12-month annualized return after stripping net contributions. Flagged assets and groups with at least one flagged asset.</p>
-                    <label for="investmentPerformanceSelect">Item</label>
-                    <div class="bundle-bar">
-                      <select id="investmentPerformanceSelect" aria-label="Investment series"></select>
-                    </div>
-                    <p id="investmentPerformanceMeta" class="hint"></p>
-                    <div class="report-chart-wrap" hidden>
-                      <canvas id="investmentPerformanceChart"></canvas>
-                    </div>
-                    <div id="investmentPerformanceTable" class="report-table-wrap"></div>
-                    <p class="report-panel-actions">
-                      <a href="/reports" class="secondary">Back to reports</a>
-                    </p>
-                  </div>
-                  <p id="reportError" class="error" hidden></p>
-                </section>
-                """;
-    }
-
-    private static String investmentGainHtml() {
-        return """
-                <section id="reportsPanel">
-                  <div id="reportInvestmentGainPanel">
-                    <h2>Investment gain over time</h2>
-                    <p class="hint">Household annualized dollar gain: current principal × trailing 12-month return. An account’s first snapshot is principal, not gain. If you stopped contributing, this is the annual income on that pile.</p>
-                    <p id="investmentGainMeta" class="hint"></p>
-                    <div class="projection-toggle">
-                      <span id="investmentGainProjectControl" title="Needs 4 quarters of investment or loan history.">
-                        <label><input id="investmentGainProjectToggle" type="checkbox" disabled> Project 5 years</label>
-                      </span>
-                    </div>
-                    <p id="investmentGainProjectHint" class="hint"></p>
-                    <div class="report-chart-wrap" hidden>
-                      <canvas id="investmentGainChart"></canvas>
-                    </div>
-                    <div id="investmentGainTable" class="report-table-wrap"></div>
                     <p class="report-panel-actions">
                       <a href="/reports" class="secondary">Back to reports</a>
                     </p>
@@ -445,15 +381,6 @@ public final class ReportViews {
             case VALUE_OVER_TIME -> UserNav.keyPageScript("chart.umd.min.js")
                     + UserNav.keyPageScript("acruet-period.js")
                     + UserNav.keyPageScript("acruet-value-over-time.js")
-                    + UserNav.keyPageScript("acruet-reports-page.js");
-            case INVESTMENT_PERFORMANCE -> UserNav.keyPageScript("chart.umd.min.js")
-                    + UserNav.keyPageScript("acruet-period.js")
-                    + UserNav.keyPageScript("acruet-investment-performance.js")
-                    + UserNav.keyPageScript("acruet-reports-page.js");
-            case INVESTMENT_GAIN -> UserNav.keyPageScript("chart.umd.min.js")
-                    + UserNav.keyPageScript("acruet-period.js")
-                    + UserNav.keyPageScript("acruet-projection.js")
-                    + UserNav.keyPageScript("acruet-investment-gain.js")
                     + UserNav.keyPageScript("acruet-reports-page.js");
         };
     }

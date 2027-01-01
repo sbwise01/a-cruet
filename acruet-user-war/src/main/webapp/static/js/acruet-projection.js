@@ -1,5 +1,5 @@
 /**
- * Quarterly run-rate helpers for net-worth and investment-gain sketches (PRODUCT.md §15–§16).
+ * Quarterly run-rate helpers for the net-worth sketch (PRODUCT.md §15).
  */
 window.AcruetProjection = (() => {
   const STEPS = 20;

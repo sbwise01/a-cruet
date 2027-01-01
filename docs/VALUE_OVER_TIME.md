@@ -1,6 +1,6 @@
 # Value over time (snapshot items and groups)
 
-**Status:** Shipped (2026-11-07). Locked in [`PRODUCT.md`](PRODUCT.md) §13. This is the snapshot dollar-path report. **Return** is [`INVESTMENTS.md`](INVESTMENTS.md); **dollar gain** is [`INVESTMENT_GAIN.md`](INVESTMENT_GAIN.md).
+**Status:** Shipped (2026-11-07). Stacked principal / contributions / growth (2027-01-01). Locked in [`PRODUCT.md`](PRODUCT.md) §13. Investment **flag + `flowCents`** stay in [`INVESTMENTS.md`](INVESTMENTS.md). Percent and household-gain pages are retired ([`INVESTMENT_GAIN.md`](INVESTMENT_GAIN.md)).
 
 This file is the decided implementation plan for a household **value-over-time** report of snapshot assets, liabilities, and groups.
 
@@ -8,17 +8,23 @@ This file is the decided implementation plan for a household **value-over-time**
 
 The net-worth report plots **saved household observations** on a yearly time axis. This report plots **snapshot register history** for one series the user picks: an asset, an asset group, a liability, or a liability group.
 
-Amounts stay ciphertext. The browser decrypts `GET /positions/{id}/snapshots` and resamples to **assigned month-end** (7-day grace; [`PERIOD_END.md`](PERIOD_END.md)), carrying the last known value forward.
+Amounts stay ciphertext. The browser decrypts `GET /positions/{id}/snapshots` and resamples to **assigned month-end** (7-day grace; [`PERIOD_END.md`](PERIOD_END.md)), carrying the last known value forward, then splits that dollar path:
+
+```text
+value = principal + contributions + growth
+```
 
 ```text
 dropdown ── asset | liability ── that item's snapshots
         └── asset group | liability group ── current members of that kind ── sum
                               └── month-end points, carry last value forward
+                              └── stacked area: principal, contributions, growth
 ```
 
 This is **not**:
 
-- Holdings, tickers, or price feeds. **Return / contribution** is [`INVESTMENTS.md`](INVESTMENTS.md) / PRODUCT §14. **Dollar gain** is [`INVESTMENT_GAIN.md`](INVESTMENT_GAIN.md) / PRODUCT §16
+- Holdings, tickers, or price feeds
+- Percent return, Modified Dietz, or trailing annualized performance (those pages were retired)
 - Reconstructing envelope cash (**Envelopes / Savings** is not on this dropdown; use Envelope balance chart)
 - Membership history — regrouping **rewrites** a group chart’s past (current members’ histories, as if they were always in the group)
 - Interpolating a slope between two values inside a month (carry-forward is hold-last)
@@ -35,14 +41,19 @@ This is **not**:
 | Envelopes | **Not** on this dropdown |
 | Membership | **Current** members of that kind. No membership ledger |
 | Liabilities | Positive amounts owed (same as `/assets`) |
-| Chart | One point per **assigned month-end** from the first snapshot month through the **last elapsed month-end**, plus the **in-progress** month-end when a snapshot already assigns to it |
+| Chart | Stacked area of **principal**, **contributions**, and **growth** at each **assigned month-end** from the first snapshot month through the **last elapsed month-end**, plus the **in-progress** month-end when a snapshot already assigns to it |
 | Carry-forward | y = latest snapshot whose **assigned month-end** ≤ that close (tie-break `created_at`). Repeat last value through this month. No point before the first snapshot (do not start at $0) |
-| Group sum | Each month, sum members’ carried values; a member with no snapshot yet contributes 0 that month |
+| Principal | First snapshot `cents` for that item (opening pile). Unchanged on later months |
+| Contributions | Cumulative `flowCents` of snapshots **after** the first whose assigned month-end ≤ T. Missing `flowCents` = 0. First-snapshot flow is **not** counted (opening is principal, not a contribution) |
+| Growth | Residual: `value − principal − contributions`. Identity always holds. May be negative |
+| Unflagged items | Contributions stay 0. Growth is value minus opening principal |
+| Group sum | Each month, sum members’ principal, contributions, value, then growth; a member with no snapshot yet contributes 0 that month |
 | X axis | Monthly ticks; **year** label when the month is January; other months unlabeled |
-| Table | Same monthly series (month-end + amount), not the raw snapshot list |
+| Table | Same monthly series: **as of, principal, contributions, growth** |
 | Scope | Household-wide (same DEK). Unlocked session required |
 | Storage | **None new.** Existing position snapshots |
 | Origin | User app `/reports/value-over-time`. No admin column, no extra offboard (already in positions export) |
+| Retired paths | `/reports/investment-performance` and `/reports/investment-gain` redirect here |
 | Hub tile | Reuse `/media/report-graphs.png` |
 
 Key loss unchanged. Admins still cannot decrypt.
@@ -53,7 +64,7 @@ No Flyway. No new resource.
 
 - `GET /positions` — active items (`kind`, `groupId`, `encryptedName`)
 - `GET /position-groups` — active groups
-- `GET /positions/{id}/snapshots` — `asOfDate` + ciphertext cents
+- `GET /positions/{id}/snapshots` — `asOfDate` + ciphertext `{ cents, flowCents? }`
 
 Selecting a group may fetch snapshots for each current member of that kind (household cap 50 items).
 
@@ -63,7 +74,7 @@ Selecting a group may fetch snapshots for each current member of that kind (hous
 
 - Heading **Value over time**
 - One dropdown; changing it redraws the chart and table
-- Line chart (Chart.js), then table
+- Stacked area (Chart.js), then table
 - Hub tile on `/reports` next to Net worth
 
 Bump `UserNav.STATIC_ASSET_VERSION` when JS ships.
@@ -72,14 +83,15 @@ Bump `UserNav.STATIC_ASSET_VERSION` when JS ships.
 
 1. **Page + chart** — route, dropdown, monthly carry-forward line + table, cache-bust. ✅ (2026-11-07; `docker build --target build`)
 2. **Hub tile + docs** — `/reports` tile; PRODUCT §13; README / marketing; README To Do **#3** closed. ✅ (2026-11-07; `docker build --target build`)
+3. **Stacked split** — retire percent/gain reports; chart and table are principal / contributions / growth. ✅ (2027-01-01)
 
-Verify with `docker build --target build`. Brad owns commit/PR unless asked that turn. This feature is **complete**.
+Verify with `docker build --target build`. Brad owns commit/PR unless asked that turn.
 
 ## Out of scope
 
 - Envelope cash / Envelopes / Savings on this dropdown
 - Group membership history
-- Holdings, tickers, or return metrics (see [`INVESTMENTS.md`](INVESTMENTS.md); dollar gain is [`INVESTMENT_GAIN.md`](INVESTMENT_GAIN.md))
+- Holdings, tickers, or percent-return metrics
 - Archived items
 - Date-range filters (series is first snapshot → last elapsed month-end)
 - Editing snapshot history
