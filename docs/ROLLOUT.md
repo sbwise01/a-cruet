@@ -1424,7 +1424,7 @@ Future product work (not rollout blockers) stays on the a-cruet README To Do and
 - [`ASSETS.md`](ASSETS.md) — snapshot assets, liabilities, and asset groups (shipped)
 - [`DEVICE_UNLOCK.md`](DEVICE_UNLOCK.md) — WebAuthn device unlock (shipped)
 - [`NET_WORTH.md`](NET_WORTH.md) — net worth register (complete)
-- [`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md) — snapshot value-over-time stacked principal / contributions / growth (complete)
+- [`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md) — snapshot value line plus this month’s contributions and growth (complete)
 - [`INVESTMENTS.md`](INVESTMENTS.md) — investment flag and monthly net contribution (shipped; percent report retired)
 - [`NET_WORTH_PROJECTION.md`](NET_WORTH_PROJECTION.md) — piggyback + 5-year sketch (shipped)
 - [`INVESTMENT_GAIN.md`](INVESTMENT_GAIN.md) — retired; dollar split lives on value over time

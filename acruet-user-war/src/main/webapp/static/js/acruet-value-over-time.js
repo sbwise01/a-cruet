@@ -1,5 +1,5 @@
 /**
- * Snapshot value-over-time report — stacked principal, contributions, and growth (PRODUCT.md §13).
+ * Snapshot value-over-time report — value line plus this month’s contributions and growth (PRODUCT.md §13).
  */
 document.addEventListener('DOMContentLoaded', () => {
   const panel = document.getElementById('reportValueOverTimePanel');
@@ -20,12 +20,14 @@ document.addEventListener('DOMContentLoaded', () => {
     select: document.getElementById('valueSeriesSelect'),
     meta: document.getElementById('valueOverTimeMeta'),
     table: document.getElementById('valueOverTimeTable'),
-    wrap: document.querySelector('#reportValueOverTimePanel .report-chart-wrap'),
+    charts: document.getElementById('valueOverTimeCharts'),
     canvas: document.getElementById('valueOverTimeChart'),
+    changeCanvas: document.getElementById('valueOverTimeChangeChart'),
     error: document.getElementById('reportError'),
   };
 
   let chartInstance = null;
+  let changeChartInstance = null;
   let showQueued = false;
 
   window.AcruetValueOverTime = {
@@ -186,8 +188,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (els.table) {
         els.table.innerHTML = '<p class="hint">Add a snapshot asset or liability on Assets to chart it here.</p>';
       }
-      if (els.wrap) {
-        els.wrap.hidden = true;
+      if (els.charts) {
+        els.charts.hidden = true;
       }
       return;
     }
@@ -201,13 +203,16 @@ document.addEventListener('DOMContentLoaded', () => {
           : '';
       }
       renderTable(series);
-      renderChart(series);
+      renderCharts(series);
     } catch (error) {
       if (els.meta) {
         els.meta.textContent = '';
       }
       if (els.table) {
         els.table.innerHTML = '';
+      }
+      if (els.charts) {
+        els.charts.hidden = true;
       }
       showError(error.message || 'Failed to load series.');
     }
@@ -443,65 +448,99 @@ document.addEventListener('DOMContentLoaded', () => {
     return cents < 0 ? ' class="report-amount-negative"' : '';
   }
 
-  function renderChart(series) {
-    if (!els.canvas || !els.wrap) {
+  function renderCharts(series) {
+    if (!els.charts || !els.canvas || !els.changeCanvas) {
       return;
     }
     if (!series.length) {
-      els.wrap.hidden = true;
+      els.charts.hidden = true;
       return;
     }
     if (typeof Chart === 'undefined') {
       showError('Chart library failed to load.');
       return;
     }
-    els.wrap.hidden = false;
+    els.charts.hidden = false;
+    const range = xRange(series);
     const pointsFor = (field) => series.map((point) => ({
       x: asOfTimestamp(point.asOfDate),
       y: point[field] / 100,
     }));
-    const xs = series.map((point) => asOfTimestamp(point.asOfDate));
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-    const pad = Math.max((maxX - minX) * 0.03, 15 * 24 * 60 * 60 * 1000);
-    const stackStyle = (border, fill, fillTo) => ({
-      fill: fillTo,
-      tension: 0,
-      stepped: 'before',
-      pointRadius: 2,
-      spanGaps: false,
-      borderColor: border,
-      backgroundColor: fill,
-      stack: 'value',
-    });
+    const shared = {
+      responsive: true,
+      maintainAspectRatio: false,
+      parsing: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { color: '#e2e8f0' } },
+      },
+    };
     chartInstance = new Chart(els.canvas, {
       type: 'line',
       data: {
         datasets: [
           {
-            label: 'Principal',
-            data: pointsFor('principalCents'),
-            ...stackStyle('#64748b', 'rgba(100, 116, 139, 0.55)', 'origin'),
-          },
-          {
-            label: 'Contributions',
-            data: pointsFor('contributionCents'),
-            ...stackStyle('#38bdf8', 'rgba(56, 189, 248, 0.45)', '-1'),
-          },
-          {
-            label: 'Growth',
-            data: pointsFor('growthCents'),
-            ...stackStyle('#34d399', 'rgba(52, 211, 153, 0.45)', '-1'),
+            label: 'Value',
+            data: pointsFor('cents'),
+            fill: 'origin',
+            tension: 0,
+            stepped: 'before',
+            pointRadius: 2,
+            spanGaps: false,
+            borderColor: '#7dd3fc',
+            backgroundColor: 'rgba(125, 211, 252, 0.12)',
           },
         ],
       },
       options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        parsing: false,
-        interaction: { mode: 'index', intersect: false },
+        ...shared,
         plugins: {
-          legend: { labels: { color: '#e2e8f0' } },
+          ...shared.plugins,
+          tooltip: {
+            callbacks: {
+              title(items) {
+                const point = series[items[0]?.dataIndex];
+                return point ? point.asOfDate : '';
+              },
+              label(context) {
+                const point = series[context.dataIndex];
+                return point ? `Value: ${formatCents(point.cents)}` : '';
+              },
+            },
+          },
+        },
+        scales: {
+          x: xScale(range),
+          y: moneyScale(false),
+        },
+      },
+    });
+    changeChartInstance = new Chart(els.changeCanvas, {
+      type: 'bar',
+      data: {
+        datasets: [
+          {
+            label: 'Contributions',
+            data: pointsFor('contributionCents'),
+            backgroundColor: 'rgba(56, 189, 248, 0.85)',
+            borderColor: '#38bdf8',
+            borderWidth: 0,
+            maxBarThickness: 18,
+          },
+          {
+            label: 'Growth',
+            data: pointsFor('growthCents'),
+            backgroundColor: 'rgba(52, 211, 153, 0.85)',
+            borderColor: '#34d399',
+            borderWidth: 0,
+            maxBarThickness: 18,
+          },
+        ],
+      },
+      options: {
+        ...shared,
+        plugins: {
+          ...shared.plugins,
           tooltip: {
             callbacks: {
               title(items) {
@@ -513,50 +552,60 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!point) {
                   return '';
                 }
-                const field = context.dataset.label === 'Principal'
-                  ? 'principalCents'
-                  : context.dataset.label === 'Contributions'
-                    ? 'contributionCents'
-                    : 'growthCents';
+                const field = context.dataset.label === 'Contributions'
+                  ? 'contributionCents'
+                  : 'growthCents';
                 return `${context.dataset.label}: ${formatCents(point[field])}`;
-              },
-              footer(items) {
-                const point = series[items[0]?.dataIndex];
-                return point ? `Value: ${formatCents(point.cents)}` : '';
               },
             },
           },
         },
         scales: {
-          x: {
-            type: 'linear',
-            min: minX - pad,
-            max: maxX + pad,
-            afterBuildTicks(scale) {
-              scale.ticks = monthTickValues(scale.min, scale.max).map((value) => ({ value }));
-            },
-            ticks: {
-              color: '#94a3b8',
-              callback(value) {
-                const date = new Date(value);
-                return date.getUTCMonth() === 0 ? String(date.getUTCFullYear()) : '';
-              },
-            },
-            grid: { color: 'rgba(148, 163, 184, 0.15)' },
-          },
-          y: {
-            stacked: true,
-            ticks: {
-              color: '#94a3b8',
-              callback(value) {
-                return formatDollars(value);
-              },
-            },
-            grid: { color: 'rgba(148, 163, 184, 0.15)' },
-          },
+          x: xScale(range),
+          y: moneyScale(true),
         },
       },
     });
+  }
+
+  function xRange(series) {
+    const xs = series.map((point) => asOfTimestamp(point.asOfDate));
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const pad = Math.max((maxX - minX) * 0.03, 15 * 24 * 60 * 60 * 1000);
+    return { minX, maxX, pad };
+  }
+
+  function xScale(range) {
+    return {
+      type: 'linear',
+      min: range.minX - range.pad,
+      max: range.maxX + range.pad,
+      afterBuildTicks(scale) {
+        scale.ticks = monthTickValues(scale.min, scale.max).map((value) => ({ value }));
+      },
+      ticks: {
+        color: '#94a3b8',
+        callback(value) {
+          const date = new Date(value);
+          return date.getUTCMonth() === 0 ? String(date.getUTCFullYear()) : '';
+        },
+      },
+      grid: { color: 'rgba(148, 163, 184, 0.15)' },
+    };
+  }
+
+  function moneyScale(beginAtZero) {
+    return {
+      beginAtZero,
+      ticks: {
+        color: '#94a3b8',
+        callback(value) {
+          return formatDollars(value);
+        },
+      },
+      grid: { color: 'rgba(148, 163, 184, 0.15)' },
+    };
   }
 
   function monthTickValues(min, max) {
@@ -591,6 +640,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (chartInstance) {
       chartInstance.destroy();
       chartInstance = null;
+    }
+    if (changeChartInstance) {
+      changeChartInstance.destroy();
+      changeChartInstance = null;
     }
   }
 

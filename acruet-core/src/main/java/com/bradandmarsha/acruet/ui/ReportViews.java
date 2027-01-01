@@ -117,6 +117,17 @@ public final class ReportViews {
                   height: 640px;
                   margin-top: 1.25rem;
                 }
+                #reportValueOverTimePanel .report-chart-label {
+                  margin: 1rem 0 0;
+                  font-weight: 600;
+                }
+                #reportValueOverTimePanel .report-chart-wrap {
+                  height: 360px;
+                  margin-top: 0.45rem;
+                }
+                #reportValueOverTimePanel .report-chart-wrap--change {
+                  height: 280px;
+                }
                 main.page.page--report-chart {
                   max-width: 80rem;
                 }
@@ -344,14 +355,21 @@ public final class ReportViews {
                 <section id="reportsPanel">
                   <div id="reportValueOverTimePanel">
                     <h2>Value over time</h2>
-                    <p class="hint">Stacked principal, contributions, and growth. Growth is this month only; last month’s gain is already in principal. Months without an update keep the last amount. Year labels mark January.</p>
+                    <p class="hint">Value is the account total. Bars compare this month’s contributions and growth — when growth overtakes saving, and when it could stand in for income. Months without an update keep the last amount. Year labels mark January.</p>
                     <label for="valueSeriesSelect">Item</label>
                     <div class="bundle-bar">
                       <select id="valueSeriesSelect" aria-label="Snapshot series"></select>
                     </div>
                     <p id="valueOverTimeMeta" class="hint"></p>
-                    <div class="report-chart-wrap" hidden>
-                      <canvas id="valueOverTimeChart"></canvas>
+                    <div id="valueOverTimeCharts" hidden>
+                      <p class="hint report-chart-label">Value</p>
+                      <div class="report-chart-wrap">
+                        <canvas id="valueOverTimeChart"></canvas>
+                      </div>
+                      <p class="hint report-chart-label">This month’s contributions and growth</p>
+                      <div class="report-chart-wrap report-chart-wrap--change">
+                        <canvas id="valueOverTimeChangeChart"></canvas>
+                      </div>
                     </div>
                     <div id="valueOverTimeTable" class="report-table-wrap"></div>
                     <p class="report-panel-actions">
