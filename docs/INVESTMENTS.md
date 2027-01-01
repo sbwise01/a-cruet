@@ -35,7 +35,7 @@ This is **not**:
 | Monthly update | Same Update-value form as today. If flagged: **Current value** + **Net contribution this month** (empty = 0). If not flagged: value only |
 | Payload | Ciphertext `{ cents, flowCents? }`. Missing `flowCents` = 0 (old snapshots) |
 | Several updates in one month | **Sum** `flowCents` whose **assigned month-end** is that close ([`PERIOD_END.md`](PERIOD_END.md)). Ending value = latest snapshot assigned on or before that month-end (same as value over time) |
-| Dollar report | [`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md) value line + monthly bars. No separate percent page |
+| Dollar report | [`VALUE_OVER_TIME.md`](VALUE_OVER_TIME.md) value line + monthly contribution/growth overlay. No separate percent page |
 | Timing | Contribution sits in the **assigned** month of the snapshot (Dec 2 → November) |
 | Groups | Filter only. **Investments** is still a ciphertext label, not a server enum |
 | Mixed groups | A flagged brokerage in a mixed group still carries `flowCents`; the car does not |
