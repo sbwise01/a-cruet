@@ -96,6 +96,7 @@ class ReportViewsTest {
         assertTrue(html.contains("id=\"reportValueOverTimePanel\""));
         assertTrue(html.contains("id=\"valueSeriesSelect\""));
         assertTrue(html.contains("Stacked principal, contributions, and growth"));
+        assertTrue(html.contains("Growth is this month only"));
         assertTrue(html.contains("acruet-period.js"));
         assertTrue(html.contains("acruet-value-over-time.js"));
         assertTrue(html.contains("chart.umd.min.js"));

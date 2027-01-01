@@ -487,7 +487,7 @@ The server still never sees amounts. **Envelopes / Savings** is not on this drop
 | Membership | **Current** members of that kind (regrouping rewrites the group chart’s past) |
 | Mixed groups | Two entries when a group has both kinds |
 | Chart | Stacked area of **principal**, **contributions**, and **growth** at assigned month-end from first snapshot through the last elapsed month-end, **plus** the in-progress month-end if a snapshot already assigns to it; carry last value forward; no $0 before the first snapshot |
-| Split | **Principal** = first snapshot `cents`. **Contributions** = cumulative `flowCents` after that first snapshot (missing = 0). **Growth** = value − principal − contributions. Identity always holds |
+| Split | **Per month**, not lifetime. **Principal** = prior month-end value (opening snapshot on the first month). Last month’s growth is already inside it. **Contributions** = `flowCents` assigned to **this** month only (first-snapshot flow excluded). **Growth** = value − principal − contributions = this month’s gain or loss. Identity always holds |
 | X axis | Monthly ticks; **year** label each January |
 | Table | Same monthly series: as of, principal, contributions, growth |
 | Storage | Existing `financial_position_snapshot` only — no new table |

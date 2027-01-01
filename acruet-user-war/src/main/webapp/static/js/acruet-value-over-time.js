@@ -197,7 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
       state.series = series;
       if (els.meta) {
         els.meta.textContent = series.length
-          ? `${series.length} month${series.length === 1 ? '' : 's'} · value = principal + contributions + growth`
+          ? `${series.length} month${series.length === 1 ? '' : 's'} · this month: value = principal + contributions + growth`
           : '';
       }
       renderTable(series);
@@ -316,24 +316,37 @@ document.addEventListener('DOMContentLoaded', () => {
     if (cents == null) {
       return null;
     }
-    const first = snapshots[0];
+    const priorCents = latestCentsOnOrBefore(snapshots, previousMonthEnd(monthEnd));
+    const principalCents = priorCents != null ? priorCents : Number(snapshots[0].cents || 0);
+    return {
+      cents,
+      principalCents,
+      contributionCents: periodContributionCents(snapshots, monthEnd),
+    };
+  }
+
+  function periodContributionCents(snapshots, monthEnd) {
     let contributionCents = 0;
-    snapshots.slice(1).forEach((snapshot) => {
-      if (window.AcruetPeriod) {
-        if (AcruetPeriod.onOrBefore(snapshot.asOfDate, monthEnd)) {
-          contributionCents += Number(snapshot.flowCents || 0);
-        }
+    snapshots.forEach((snapshot, index) => {
+      if (index === 0) {
         return;
       }
-      if (snapshot.asOfDate <= monthEnd) {
+      const inMonth = window.AcruetPeriod
+        ? AcruetPeriod.inMonth(snapshot.asOfDate, monthEnd)
+        : monthEndOfDate(snapshot.asOfDate) === monthEnd;
+      if (inMonth) {
         contributionCents += Number(snapshot.flowCents || 0);
       }
     });
-    return {
-      cents,
-      principalCents: Number(first.cents || 0),
-      contributionCents,
-    };
+    return contributionCents;
+  }
+
+  function previousMonthEnd(monthEnd) {
+    const { year, month } = parseIsoParts(monthEnd);
+    if (month === 1) {
+      return monthEndIso(year - 1, 12);
+    }
+    return monthEndIso(year, month - 1);
   }
 
   function latestCentsOnOrBefore(snapshots, asOfDate) {
