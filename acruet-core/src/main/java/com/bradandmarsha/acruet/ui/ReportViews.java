@@ -321,8 +321,8 @@ public final class ReportViews {
                     <p class="hint">Saved observations. Chart and table show the latest point in each assigned month (as-of within 7 days of a month-end counts as that close).</p>
                     <p id="netWorthMeta" class="hint"></p>
                     <div class="projection-toggle">
-                      <span id="netWorthProjectControl" title="Needs 4 quarters of investment or loan history.">
-                        <label><input id="netWorthProjectToggle" type="checkbox" disabled> Project 5 years</label>
+                      <span id="netWorthProjectControl">
+                        <label><input id="netWorthProjectToggle" type="checkbox"> Project 5 years</label>
                       </span>
                     </div>
                     <p id="netWorthProjectHint" class="hint"></p>

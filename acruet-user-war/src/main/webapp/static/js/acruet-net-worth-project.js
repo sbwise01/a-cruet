@@ -19,17 +19,13 @@ window.AcruetNetWorthProject = (() => {
       return;
     }
     cachedItems = await loadItems();
-    const gate = AcruetProjection.gateForItems(cachedItems);
-    els.toggle.disabled = !gate.ready;
-    els.control.title = gate.ready ? '' : AcruetProjection.TITLE_LOCKED;
-    const present = (gate.best && gate.best.rows)
-      ? gate.best.rows.map((row) => row.present)
-      : (gate.quarters || []).map(() => false);
-    const closest = gate.best && gate.best.item ? gate.best.item.name : '';
+    els.toggle.disabled = false;
+    if (els.control) {
+      els.control.removeAttribute('title');
+    }
+    const sketch = classify(cachedItems);
     if (els.hint) {
-      els.hint.textContent = gate.ready
-        ? 'If this pace continued — not a prediction.'
-        : AcruetProjection.scoreboardHtml(gate.quarters, present, closest);
+      els.hint.textContent = AcruetProjection.sketchHint(sketch.projectedNames, sketch.frozenNames);
     }
     if (!els.toggle.dataset.wired) {
       els.toggle.dataset.wired = '1';
@@ -39,10 +35,6 @@ window.AcruetNetWorthProject = (() => {
           window.AcruetReports.showReportsEntry();
         }
       });
-    }
-    if (!gate.ready) {
-      els.toggle.checked = false;
-      return;
     }
     els.toggle.checked = window.localStorage.getItem(PROJECT_KEY) === '1';
   }
@@ -54,19 +46,13 @@ window.AcruetNetWorthProject = (() => {
     }
     const items = cachedItems || await loadItems();
     const live = await AcruetNetWorth.computeLiveNet();
-    const quarters = AcruetProjection.trailingQuarters();
-    let envelopes = live.envelopeCents;
+    const sketch = classify(items);
+    const envelopes = live.envelopeCents;
     const nonInv = items
       .filter((item) => item.kind === 'ASSET' && !item.investment)
       .reduce((sum, item) => sum + latestCents(item), 0);
-    const invStates = items.filter((item) => item.investment).map((item) => {
-      const run = AcruetProjection.investmentRunRate(item.snapshots, quarters);
-      return { value: latestCents(item), c: run.c, r: run.r };
-    });
-    const liabStates = items.filter((item) => item.kind === 'LIABILITY').map((item) => {
-      const run = AcruetProjection.liabilityRunRate(item.snapshots, quarters);
-      return { value: latestCents(item), delta: run.payingDown ? run.delta : 0 };
-    });
+    const invStates = sketch.invStates;
+    const liabStates = sketch.liabStates;
     const dates = AcruetProjection.futureQuarterEnds(AcruetProjection.localIsoDate());
     return dates.map((asOfDate) => {
       invStates.forEach((item) => {
@@ -83,6 +69,41 @@ window.AcruetNetWorthProject = (() => {
         netCents: envelopes + nonInv + inv - liab,
       };
     });
+  }
+
+  function classify(items) {
+    const quarters = AcruetProjection.elapsedTrailingQuarters();
+    const projectedNames = [];
+    const frozenNames = [];
+    const invStates = items.filter((item) => item.investment).map((item) => {
+      const run = AcruetProjection.investmentRunRate(item.snapshots, quarters);
+      const ready = AcruetProjection.allQuartersPresent(run.rows);
+      if (ready) {
+        projectedNames.push(item.name);
+      } else {
+        frozenNames.push(item.name);
+      }
+      return {
+        value: latestCents(item),
+        c: ready ? run.c : 0,
+        r: ready ? run.r : 0,
+      };
+    });
+    const liabStates = items.filter((item) => item.kind === 'LIABILITY').map((item) => {
+      const run = AcruetProjection.liabilityRunRate(item.snapshots, quarters);
+      const history = AcruetProjection.allQuartersPresent(run.rows);
+      const ready = history && run.payingDown;
+      if (!history) {
+        frozenNames.push(item.name);
+      } else if (ready) {
+        projectedNames.push(item.name);
+      }
+      return {
+        value: latestCents(item),
+        delta: ready ? run.delta : 0,
+      };
+    });
+    return { invStates, liabStates, projectedNames, frozenNames };
   }
 
   function latestCents(item) {
