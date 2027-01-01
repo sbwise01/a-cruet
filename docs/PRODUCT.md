@@ -540,17 +540,17 @@ Follow-on to the shipped register (Section 11). Implementation: [`NET_WORTH_PROJ
 
 **Piggyback** (no investment flag): a position snapshot whose as-of is **today** **always appends** a COMPUTED net-worth row from live Net. Past statement dates do not stamp. Unlock and envelope txs do not stamp. **Append**, never replace. The **chart and table** show the **latest observation per assigned month** (7-day grace around month-end; [`PERIOD_END.md`](PERIOD_END.md)). Stored rows stay append-only (600 cap).
 
-**Projection**: optional dashed **5-year** overlay on `/reports/net-worth` (chart only). Engine **B** — today’s live ingredients item-by-item, not a fit through saved net-worth points. Toggle **always enabled**. Each item uses its own history: four **closed** quarters → project that item’s run-rate; short history → **freeze** last snapshot. A new loan does not lock the household sketch. Hint names what is projected vs frozen. *If this pace continued — not a prediction.* Depends on Section 14’s flag and `flowCents`. Revolving-credit brand: README To Do **#3**.
+**Projection**: optional dashed **5-year** overlay on `/reports/net-worth` (chart only). Engine **B** — today’s live ingredients item-by-item, not a fit through saved net-worth points. Toggle **always enabled**. Flagged investments always project: annual `r` is a **10% rule of thumb** blended with that account’s long-run C-stripped returns (`w = min(n/20, 1)`). `C` is still the median of the last 4 closed quarters’ `flowCents`. House, cars, and envelopes freeze. Liabilities: 4 closed quarters of paydown or freeze. *If this pace continued — not a prediction.* Depends on Section 14’s flag and `flowCents`. Revolving-credit brand: README To Do **#3**.
 
 | Item | Decision |
 |------|----------|
 | Piggyback | Today-as-of asset **or** liability snapshot → **always** append COMPUTED |
 | Not piggyback | Unlock, envelope tx, past as-of, locked session |
 | Chart / table | Latest observation per **assigned month**. As-of within 7 days of a month-end counts as that close. Do not invent empty months |
-| Engine | Item-by-item from live Net. Investments with 4 closed quarters: median `C` and `r`; else freeze last. Non-investment assets and envelopes: freeze last. Liabilities with 4 closed quarters: median dollar change; pay down if negative, freeze if not; floor $0. Short history always freezes |
+| Engine | Item-by-item from live Net. Investments: `r` = `(1−w)×10% + w×r̂` with `w = min(n/20, 1)` and `r̂` the geometric mean of annual simple returns `(EMV − BMV − C) / BMV`; apply as quarterly `(1+r)^(1/4)−1`; `C` = median of last 4 closed-quarter `flowCents`. Non-investment assets and envelopes: freeze last. Liabilities with 4 closed quarters: median dollar change; pay down if negative, freeze if not; floor $0 |
 | Horizon | 5 years, 20 quarter-end steps. Join = live Net (gap after last stamp is OK). No register write to join |
 | Overlay | Chart only, toggle off by default |
-| Gate | **None** on the checkbox. Per item: 4 **closed** calendar quarters (assigned month-end) to project; otherwise freeze last snapshot. Houses, cars, envelopes, and non-paying-down loans stay frozen by policy |
+| Gate | **None** on the checkbox. Investments always project (10% until they have return years). Liabilities need 4 closed quarters to pay down. Houses, cars, envelopes, and non-paying-down loans stay frozen by policy |
 | Sequence | One train with §14: [`REPORTING_QUEUE.md`](REPORTING_QUEUE.md). §16 gain page retired 2027-01-01 |
 
 #### Cross-references
@@ -629,7 +629,7 @@ The household **percent × principal** “annual income” chart was wildly off 
   - net worth register (household; manual historical totals; save current from live Net; sign-in reminder when latest as-of is ≥ 1 month old)
   - value-over-time report for a snapshot asset, asset group, liability, or liability group (value line plus this month’s contribution and growth overlay; carry last value forward)
   - investment flag and net contribution on opted-in snapshot assets (feeds value-over-time split and the net-worth sketch; not envelope transactions; no percent report)
-  - net-worth piggyback: today-as-of position snapshot appends COMPUTED; net-worth chart/table latest per assigned month (7-day month-end grace); optional 5-year dashed sketch from live Net (per-item freeze until 4 closed quarters)
+  - net-worth piggyback: today-as-of position snapshot appends COMPUTED; net-worth chart/table latest per assigned month (7-day month-end grace); optional 5-year dashed sketch from live Net (investment `r` blends 10% with long-run returns; house/car freeze; loans pay down after 4 closed quarters)
 - The application will support the following administrative workflows:
   - approve new user applications
   - assign administrators

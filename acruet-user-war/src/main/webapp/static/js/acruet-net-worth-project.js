@@ -77,16 +77,12 @@ window.AcruetNetWorthProject = (() => {
     const frozenNames = [];
     const invStates = items.filter((item) => item.investment).map((item) => {
       const run = AcruetProjection.investmentRunRate(item.snapshots, quarters);
-      const ready = AcruetProjection.allQuartersPresent(run.rows);
-      if (ready) {
-        projectedNames.push(item.name);
-      } else {
-        frozenNames.push(item.name);
-      }
+      const blended = AcruetProjection.investmentBlendedRate(item.snapshots);
+      projectedNames.push(item.name);
       return {
         value: latestCents(item),
-        c: ready ? run.c : 0,
-        r: ready ? run.r : 0,
+        c: run.c,
+        r: blended.rQuarterly,
       };
     });
     const liabStates = items.filter((item) => item.kind === 'LIABILITY').map((item) => {
