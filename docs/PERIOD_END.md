@@ -34,7 +34,7 @@ Typed as-of is **not rewritten**. Export, the form, and `as_of_date` stay what w
 |---------|--------|
 | **Value over time** | Value at month-end **T** = latest snapshot whose `assignedMonthEnd ≤ T`. Series through last **elapsed** month-end, **plus** the in-progress month-end when any snapshot already assigns to it. **Contributions** = cumulative `flowCents` after the first snapshot whose `assignedMonthEnd ≤ T`. |
 | **Investment flag / flows** | Same assigned-month rule. **Flows** sum where `assignedMonthEnd = T` (not `as_of`’s `YYYY-MM`). Used by value-over-time stack and the net-worth sketch. Retired percent/gain pages are gone. |
-| **Projection gate / run-rate** | Quarter membership and “on or before quarter-end” use **assigned month-end**, so Jan 3 counts as Q4. |
+| **Projection run-rate** | Quarter membership and “on or before quarter-end” use **assigned month-end**, so Jan 3 counts as Q4. Run-rate window is the last **4 closed** quarters (in-progress quarter is not required). Incomplete items freeze; the checkbox stays on. |
 | **Net worth table** | **Last observation per assigned month** (the last of seven same-day piggybacks, not all seven). **As of** shown is the assigned month-end. Storage stays every row (600 cap). |
 | **Net worth chart** | Same monthly series (not latest-per-quarter). Sparse yearly manuals stay sparse — no invented months. |
 | **Piggyback** | Every **today-as-of** asset/liability snapshot **appends** COMPUTED live Net. Drop the “register ≥ 1 calendar month stale **or** already today” gate. **Past as-of** still does not stamp. Unlock / envelope txs still do not. **Save net worth** unchanged. |

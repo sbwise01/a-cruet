@@ -3,7 +3,6 @@
  */
 window.AcruetProjection = (() => {
   const STEPS = 20;
-  const TITLE_LOCKED = 'Needs 4 quarters of investment or loan history.';
 
   function localIsoDate(date = new Date()) {
     const year = date.getFullYear();
@@ -31,10 +30,29 @@ window.AcruetProjection = (() => {
 
   function trailingQuarters(todayIso = localIsoDate()) {
     const { year, month } = parseIso(todayIso);
+    return buildQuartersFrom(year, Math.floor((month - 1) / 3), 4);
+  }
+
+  function elapsedTrailingQuarters(todayIso = localIsoDate()) {
+    const { year, month } = parseIso(todayIso);
     let q = Math.floor((month - 1) / 3);
     let y = year;
+    const end = monthEndIso(y, q * 3 + 3);
+    if (end > todayIso) {
+      q -= 1;
+      if (q < 0) {
+        q = 3;
+        y -= 1;
+      }
+    }
+    return buildQuartersFrom(y, q, 4);
+  }
+
+  function buildQuartersFrom(year, quarterIndex, count) {
+    let q = quarterIndex;
+    let y = year;
     const quarters = [];
-    for (let index = 0; index < 4; index += 1) {
+    for (let index = 0; index < count; index += 1) {
       const startMonth = q * 3 + 1;
       quarters.unshift({
         id: `${y}-Q${q + 1}`,
@@ -157,7 +175,7 @@ window.AcruetProjection = (() => {
     return lists.reduce((total, list) => total + flowInQuarter(list, quarter), 0);
   }
 
-  function investmentRunRateFromLists(lists, quarters = trailingQuarters()) {
+  function investmentRunRateFromLists(lists, quarters = elapsedTrailingQuarters()) {
     const previousEnd = (index) => (index === 0
       ? localIsoDate(new Date(parseIso(quarters[0].start).year, parseIso(quarters[0].start).month - 1, 0))
       : quarters[index - 1].end);
@@ -183,7 +201,7 @@ window.AcruetProjection = (() => {
     };
   }
 
-  function investmentRunRate(snapshots, quarters = trailingQuarters()) {
+  function investmentRunRate(snapshots, quarters = elapsedTrailingQuarters()) {
     const rows = investmentQuarters(snapshots, quarters);
     const flows = rows.map((row) => row.flow);
     const rates = rows.map((row) => row.r).filter((value) => value != null);
@@ -196,7 +214,7 @@ window.AcruetProjection = (() => {
     };
   }
 
-  function liabilityRunRate(snapshots, quarters = trailingQuarters()) {
+  function liabilityRunRate(snapshots, quarters = elapsedTrailingQuarters()) {
     const rows = investmentQuarters(snapshots, quarters);
     const deltas = rows.map((row) => row.delta).filter((value) => value != null);
     const last = rows[rows.length - 1];
@@ -213,7 +231,7 @@ window.AcruetProjection = (() => {
     return rows.every((row) => row.present);
   }
 
-  function gateForItems(items, quarters = trailingQuarters()) {
+  function gateForItems(items, quarters = elapsedTrailingQuarters()) {
     let best = null;
     items.forEach((item) => {
       const rows = investmentQuarters(item.snapshots || [], quarters);
@@ -239,7 +257,7 @@ window.AcruetProjection = (() => {
     };
   }
 
-  function householdInvestmentGate(flaggedItems, quarters = trailingQuarters()) {
+  function householdInvestmentGate(flaggedItems, quarters = elapsedTrailingQuarters()) {
     const present = quarters.map((quarter) =>
       flaggedItems.some((item) => hasSnapshotInQuarter(item.snapshots || [], quarter)));
     return {
@@ -249,13 +267,16 @@ window.AcruetProjection = (() => {
     };
   }
 
-  function scoreboardHtml(quarters, presentById, closestName) {
-    const parts = quarters.map((quarter, index) => {
-      const ok = presentById[index];
-      return `${quarter.label} ${ok ? 'ok' : 'missing'}`;
-    });
-    const extra = closestName ? ` Closest: ${closestName}.` : '';
-    return `Last 4 quarters: ${parts.join(' · ')}.${extra} Add those as-of dates on an investment (value + net contribution) or a loan you are paying down. Quarterly statements are enough. House, car, envelopes, and year-end net worth do not count.`;
+  function sketchHint(projectedNames, frozenNames) {
+    const pace = 'If this pace continued — not a prediction.';
+    if (!frozenNames.length) {
+      return pace;
+    }
+    const frozen = `Frozen until 4 closed quarters: ${frozenNames.join(', ')}.`;
+    if (!projectedNames.length) {
+      return `${pace} ${frozen}`;
+    }
+    return `${pace} Projecting ${projectedNames.join(', ')}. ${frozen}`;
   }
 
   function projectInvestmentValue(startCents, contribution, rate, steps = STEPS) {
@@ -320,9 +341,9 @@ window.AcruetProjection = (() => {
 
   return {
     STEPS,
-    TITLE_LOCKED,
     localIsoDate,
     trailingQuarters,
+    elapsedTrailingQuarters,
     hasSnapshotInQuarter,
     investmentRunRate,
     investmentRunRateFromLists,
@@ -330,7 +351,7 @@ window.AcruetProjection = (() => {
     allQuartersPresent,
     gateForItems,
     householdInvestmentGate,
-    scoreboardHtml,
+    sketchHint,
     projectInvestmentValue,
     projectGain,
     futureQuarterEnds,

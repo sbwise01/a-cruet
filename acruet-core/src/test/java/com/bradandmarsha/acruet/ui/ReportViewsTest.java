@@ -71,6 +71,8 @@ class ReportViewsTest {
         assertTrue(html.contains("data-report=\"net-worth\""));
         assertTrue(html.contains("id=\"reportNetWorthPanel\""));
         assertTrue(html.contains("id=\"netWorthProjectToggle\""));
+        assertFalse(html.contains("Needs 4 quarters"));
+        assertFalse(html.contains("netWorthProjectToggle\" type=\"checkbox\" disabled"));
         assertTrue(html.contains("acruet-period.js"));
         assertTrue(html.contains("acruet-net-worth.js"));
         assertTrue(html.contains("acruet-projection.js"));
